@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MySQL 核心原理 · 知识图谱</title>
+<!-- 由 knowledge-map skill 生成：数据内联在页面底部的 KNOWLEDGE 常量中，外部库全部走 CDN -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/layout-base@2.0.1/layout-base.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dagre@0.8.5/dist/dagre.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7fb;--panel:#ffffff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--soft:#f1f5f9;
+  --accent:#6366f1;--accent-soft:#eef2ff;--ok:#10b981;--ok-soft:#ecfdf5;--warn:#f59e0b;--warn-soft:#fffbeb;
+  --bad:#ef4444;--bad-soft:#fef2f2;--edge:#94a3b8;--edge2:#cbd5e1;
+  --shadow:0 1px 2px rgba(15,23,42,.05),0 6px 20px rgba(15,23,42,.05);--r:12px;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+}
+[data-theme=dark]{
+  --bg:#0e1016;--panel:#161922;--fg:#e5e7eb;--muted:#9ca3af;--line:#272c38;--soft:#1d212c;
+  --accent:#818cf8;--accent-soft:#1f1d47;--ok-soft:#0f2a22;--warn-soft:#2c230f;--bad-soft:#2d1416;
+  --edge:#64748b;--edge2:#334155;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.7}
+a{color:var(--accent);text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+code{font-family:var(--mono);font-size:.88em}
+:not(pre)>code{background:var(--soft);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+pre{margin:0}
+.md pre{background:#0d1117;border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.6}
+.md pre code{background:none;border:0;padding:0}
+.md p{margin:.5em 0}.md ul,.md ol{padding-left:1.4em;margin:.4em 0}.md li{margin:.15em 0}
+.md blockquote{margin:.6em 0;padding:.4em 1em;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0}
+.md table{border-collapse:collapse;margin:.6em 0}.md th,.md td{border:1px solid var(--line);padding:6px 10px}
+.md img{max-width:100%}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;color:var(--fg)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08);color:#fff}
+.btn.block{display:flex;justify-content:center;width:100%}
+.btn.sm{padding:4px 10px;font-size:13px;border-radius:8px}
+
+/* ---------- 顶栏 ---------- */
+.top{position:sticky;top:0;z-index:60;height:56px;display:flex;align-items:center;gap:14px;padding:0 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;color:var(--fg);font-size:16px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.brand .logo{font-size:20px}
+.nav{display:flex;gap:2px}
+.nav a{padding:6px 12px;border-radius:8px;color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap}
+.nav a:hover{color:var(--fg);background:var(--soft)}
+.nav a.on{color:var(--accent);background:var(--accent-soft)}
+.search{position:relative;margin-left:auto}
+.search input{width:220px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font:inherit;font-size:14px;outline:none}
+.search input:focus{border-color:var(--accent);background:var(--panel);width:280px}
+.q-res{position:absolute;right:0;top:42px;width:360px;max-height:420px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:none}
+.q-res.on{display:block}
+.q-it{display:block;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--fg)}
+.q-it:last-child{border-bottom:0}
+.q-it.act,.q-it:hover{background:var(--accent-soft)}
+.q-it b{display:block;font-size:14px}.q-it small{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.prog-bar{width:90px;height:8px;border-radius:9px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.prog-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .4s}
+.icon{border:1px solid var(--line);background:var(--panel);border-radius:9px;width:34px;height:34px;font-size:16px;display:grid;place-items:center}
+.icon:hover{border-color:var(--accent)}
+.err-badge{border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad);border-radius:9px;padding:4px 10px;font-size:13px;font-weight:600}
+.menu{position:relative}
+.menu-pop{position:absolute;right:0;top:42px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;display:none;min-width:170px}
+.menu-pop.on{display:block}
+.menu-pop button{display:block;width:100%;text-align:left;padding:8px 12px;border:0;background:none;border-radius:8px;font-size:14px}
+.menu-pop button:hover{background:var(--soft)}
+
+/* ---------- 状态 ---------- */
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--edge2);flex:none}
+.st-learning .dot,.dot.st-learning{background:var(--warn)}
+.st-done .dot,.dot.st-done{background:var(--ok)}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:1px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.pill.st-learning{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pill.st-done{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;margin:3px 6px 3px 0;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:13px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chips-h{font-size:12px;color:var(--muted);font-weight:700;margin:10px 0 2px;letter-spacing:.05em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent-soft);color:var(--accent)}
+.seg.status button.on[data-v=done]{background:var(--ok-soft);color:var(--ok)}
+.seg.status button.on[data-v=learning]{background:var(--warn-soft);color:var(--warn)}
+.nref{border-bottom:1px dashed var(--accent);font-weight:600}
+.nref.broken{color:var(--bad);border-color:var(--bad)}
+.nref.st-done::after{content:" ✓";color:var(--ok);font-size:.85em}
+
+/* ---------- 全景图 ---------- */
+.map-view{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:calc(100vh - 56px)}
+.map-main{position:relative;overflow:hidden}
+.map-tools{position:absolute;z-index:5;left:16px;top:14px;right:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.map-tools>*{pointer-events:auto}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 12px;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.lg-line{display:inline-block;width:22px;border-top:2px solid var(--edge)}
+.lg-line.dash{border-top-style:dashed;border-color:var(--edge2)}
+#cy{position:absolute;inset:0}
+.map-cards{position:absolute;inset:0;overflow:auto;padding:70px 24px 24px}
+.map-side{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:20px}
+.map-side h2{margin:6px 0 4px;font-size:20px;line-height:1.35}
+.ring{display:flex;align-items:center;gap:16px;margin:14px 0 18px}
+.ring svg{flex:none}
+.ring b{font-size:22px}
+.gbar{display:block;padding:8px 10px;border-radius:10px;margin:0 -10px;cursor:pointer;color:var(--fg)}
+.gbar:hover{background:var(--soft)}
+.gbar-h{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.gbar-t{height:6px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:5px}
+.gbar-t i{display:block;height:100%;border-radius:6px}
+.side-sec{margin-top:20px}
+.side-sec>h4{margin:0 0 8px;font-size:13px;color:var(--muted);letter-spacing:.06em}
+.next-card{display:block;padding:14px;border-radius:12px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--fg)}
+.next-card small{color:var(--accent);font-weight:700}
+.next-card b{display:block;font-size:16px;margin:2px 0}
+.next-card p{margin:0;font-size:13px;color:var(--muted)}
+.pv-back{border:0;background:none;color:var(--muted);padding:0;font-size:13px}
+.pv-g{font-size:13px;font-weight:700;margin-top:12px}
+.pv .btn.block{margin:16px 0 10px}
+.grp-sec{margin-bottom:26px}
+.grp-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.grp-h b{font-size:17px}
+.grp-h i{width:12px;height:12px;border-radius:4px}
+.ncards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ncard{display:block;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:12px 14px;color:var(--fg);box-shadow:var(--shadow);transition:transform .15s}
+.ncard:hover{transform:translateY(-2px);border-color:var(--c)}
+.ncard-t{display:flex;align-items:center;gap:8px;font-weight:700}
+.ncard p{margin:4px 0 0;font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ncard.st-done{background:linear-gradient(0deg,var(--ok-soft),var(--panel))}
+
+/* ---------- 知识点页面 ---------- */
+.node-view{display:grid;grid-template-columns:250px minmax(0,1fr) 210px;gap:32px;max-width:1460px;margin:0 auto;padding:0 24px}
+.nav-tree,.toc{position:sticky;top:56px;max-height:calc(100vh - 56px);overflow:auto;padding:24px 0}
+.nt-g{margin-bottom:14px}
+.nt-gh{font-size:12px;font-weight:800;color:var(--c);letter-spacing:.05em;display:flex;justify-content:space-between;padding:0 10px 4px}
+.nt-gh small{color:var(--muted);font-weight:600}
+.nt-it{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:8px;color:var(--fg);font-size:14px;line-height:1.4}
+.nt-it:hover{background:var(--soft)}
+.nt-it.cur{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.node-main{padding:28px 0 80px;min-width:0}
+.crumb{font-size:13px;color:var(--muted)}
+.node-main h1{font-size:30px;line-height:1.3;margin:6px 0 8px}
+.meta-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+.tag{display:inline-block;padding:0 8px;border-radius:6px;background:var(--soft);font-size:12px;color:var(--muted);border:1px solid var(--line)}
+.hook{margin:20px 0 12px;padding:16px 18px;border-radius:var(--r);background:linear-gradient(135deg,var(--accent-soft),transparent);border:1px solid var(--line);font-size:16px}
+.hook.sm{font-size:14px;padding:10px 14px;margin:10px 0}
+.hook-l{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.08em;margin-bottom:2px}
+.hook .md p{margin:.2em 0}
+.summary{padding:12px 16px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);margin:12px 0}
+.where{font-size:13px;margin:8px 0}
+.sec-title{font-size:22px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);scroll-margin-top:70px}
+.blk{margin:18px 0}
+.blk-title{font-size:18px;margin:30px 0 10px;scroll-margin-top:70px}
+.caption{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+.take{list-style:none;padding:0;margin:0}
+.take li{position:relative;padding:10px 14px 10px 40px;margin:8px 0;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.take li::before{content:"✓";position:absolute;left:14px;top:10px;color:var(--ok);font-weight:900}
+.note{width:100%;min-height:130px;padding:12px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:14px;resize:vertical;outline:none}
+.note:focus{border-color:var(--accent)}
+.note-st{font-size:12px;color:var(--muted);height:18px}
+.node-foot{margin-top:36px;padding:18px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.pn a{display:block;padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.pn a:hover{border-color:var(--accent)}
+.pn small{color:var(--muted)}.pn b{display:block}
+.pn .nx{text-align:right}
+.toc h4{font-size:12px;color:var(--muted);letter-spacing:.06em;margin:0 0 8px}
+.toc a{display:block;font-size:13px;color:var(--muted);padding:3px 0 3px 10px;border-left:2px solid var(--line);line-height:1.45}
+.toc a.l3{padding-left:22px;font-size:12.5px}
+.toc a.on{color:var(--accent);border-color:var(--accent);font-weight:600}
+
+/* ---------- 内容块 ---------- */
+.callout{border-radius:var(--r);padding:12px 16px;border:1px solid var(--line);background:var(--panel)}
+.co-head{font-weight:800;font-size:14px;margin-bottom:2px}
+.co-tip{background:var(--ok-soft);border-color:transparent}.co-tip .co-head{color:var(--ok)}
+.co-warn{background:var(--warn-soft);border-color:transparent}.co-warn .co-head{color:var(--warn)}
+.co-danger{background:var(--bad-soft);border-color:transparent}.co-danger .co-head{color:var(--bad)}
+.co-key{background:var(--accent-soft);border-color:transparent}.co-key .co-head{color:var(--accent)}
+.co-analogy{background:linear-gradient(135deg,#fdf2f8,#f5f3ff);border-color:transparent}.co-analogy .co-head{color:#db2777}
+[data-theme=dark] .co-analogy{background:linear-gradient(135deg,#2a1325,#1e1b3a)}
+.co-question .co-head{color:var(--accent)}
+.mmd{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;text-align:center;overflow:auto;cursor:zoom-in;min-height:60px}
+.mmd svg{max-width:100%;height:auto}
+.mmd-fallback{text-align:left;font-size:12px;color:var(--muted);white-space:pre-wrap}
+.err{color:var(--bad);background:var(--bad-soft);border-radius:10px;padding:10px 14px;font-size:13px;text-align:left}
+.err pre{white-space:pre-wrap;color:var(--muted);margin-top:6px}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.tbl{border-collapse:collapse;width:100%;font-size:14px}
+.tbl th{background:var(--soft);text-align:left;font-weight:700;white-space:nowrap}
+.tbl th,.tbl td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover{background:var(--soft)}
+.tbl td:first-child{font-weight:600}
+.code{border-radius:var(--r);overflow:hidden;background:#0d1117;border:1px solid #21262d;color:#c9d1d9}
+.code-bar{display:flex;gap:10px;align-items:center;padding:6px 12px;background:#161b22;font-size:12px;color:#8b949e}
+.code-file{color:#c9d1d9}
+.code-bar .copy{margin-left:auto;background:none;border:1px solid #30363d;border-radius:6px;color:#8b949e;font-size:12px;padding:1px 8px}
+.code-body{padding:10px 0;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.65}
+.ln{display:flex;padding-right:14px;min-width:max-content;transition:background .2s}
+.ln .no{width:42px;flex:none;text-align:right;padding-right:14px;color:#484f58;user-select:none}
+.ln .tx{white-space:pre}
+.ln.hl{background:rgba(250,204,21,.14);box-shadow:inset 3px 0 0 #facc15}
+.ln.dim{opacity:.45}
+.nmark{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:10px;border-radius:50%;background:#facc15;color:#000;font-size:11px;font-weight:800;font-family:var(--font)}
+.code-notes{margin:0;padding:10px 16px 12px 36px;border-top:1px solid #21262d;font-size:13px;color:#c9d1d9}
+.code-notes li{padding:2px 0;cursor:default}
+.code-notes li b{color:#facc15;font-family:var(--mono);margin-right:6px}
+.code-notes code{background:#21262d;border-color:#30363d;color:#e6edf3}
+.steps{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.st-head{display:flex;overflow:auto;border-bottom:1px solid var(--line);background:var(--soft)}
+.st-dot{flex:1;min-width:110px;border:0;background:none;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;color:var(--muted)}
+.st-dot span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--edge2);background:var(--panel);font-weight:800;font-size:13px}
+.st-dot em{font-style:normal;font-size:12px;line-height:1.3;text-align:center}
+.st-dot.past span{border-color:var(--ok);color:var(--ok)}
+.st-dot.on{color:var(--accent)}
+.st-dot.on span{border-color:var(--accent);background:var(--accent);color:#fff}
+.st-dot.on::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:3px;border-radius:3px;background:var(--accent)}
+.st-code{padding:14px 16px 0}
+.st-panes{padding:6px 20px 8px}
+.st-pane{display:none;animation:fade .35s}
+.st-pane.on{display:block}
+.st-pane h4{font-size:17px;margin:10px 0 4px;display:flex;align-items:center;gap:10px}
+.st-num{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px}
+.st-ctrl{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line);background:var(--soft)}
+.st-ctrl button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 12px;font-size:13px;font-weight:600}
+.st-ctrl button:disabled{opacity:.4;cursor:default}
+.st-ctrl .st-next{margin-left:auto}
+.st-count{font-size:13px;color:var(--muted);font-weight:700}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;color:var(--fg);box-shadow:var(--shadow)}
+a.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card-ic{font-size:26px;line-height:1.2}
+.card-t{font-weight:800;margin:4px 0 2px}
+.card .md{font-size:14px;color:var(--muted)}
+.cmp{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:12px}
+.cmp-col{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.cmp-h{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.cmp ul{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.cmp li{padding:3px 0 3px 22px;position:relative}
+.pros li::before{content:"+";position:absolute;left:4px;color:var(--ok);font-weight:900}
+.cons li::before{content:"−";position:absolute;left:4px;color:var(--bad);font-weight:900}
+.verdict{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:13px}
+.flips{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.flip{min-height:120px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);padding:14px 16px;cursor:pointer;position:relative;box-shadow:var(--shadow);user-select:none}
+.flip:hover{border-color:var(--accent)}
+.flip-f{font-weight:700}
+.flip-f small{position:absolute;right:12px;bottom:8px;font-size:11px;color:var(--muted);font-weight:400}
+.flip-b{display:none;font-size:14px}
+.flip.on{background:var(--accent-soft);border-color:var(--accent)}
+.flip.on .flip-f{display:none}.flip.on .flip-b{display:block;animation:fade .3s}
+.tl{position:relative;padding-left:6px}
+.tl-it{display:grid;grid-template-columns:110px 1fr;gap:16px;position:relative;padding-bottom:14px}
+.tl-it::before{content:"";position:absolute;left:119px;top:8px;bottom:-8px;width:2px;background:var(--line)}
+.tl-it:last-child::before{display:none}
+.tl-time{text-align:right;font-weight:800;color:var(--accent);font-size:14px}
+.tl-body{position:relative;padding-left:18px}
+.tl-body::before{content:"";position:absolute;left:-3px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+.tl-t{font-weight:700}
+.tabs{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.tab-bar{display:flex;background:var(--soft);border-bottom:1px solid var(--line);overflow:auto}
+.tab-btn{border:0;background:none;padding:9px 16px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tab-btn.on{color:var(--accent);border-color:var(--accent);background:var(--panel)}
+.tab-pane{display:none;padding:6px 18px 12px}
+.tab-pane.on{display:block}
+.deep{border:1px dashed var(--edge2);border-radius:var(--r);background:var(--panel)}
+.deep>summary{padding:10px 16px;font-weight:700;cursor:pointer;color:var(--accent)}
+.deep-body{padding:0 18px 12px}
+.layers{display:flex;flex-direction:column;gap:0}
+.ly{display:grid;grid-template-columns:150px 1fr;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.ly-name{padding:12px 14px;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 9%,transparent);display:flex;flex-direction:column;justify-content:center}
+.ly-name small{font-weight:500;color:var(--muted);font-size:12px;line-height:1.4}
+.ly-items{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+.ly-item{flex:1 1 120px;padding:8px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 6%,var(--panel));color:var(--fg);font-weight:600;font-size:14px;text-align:center;line-height:1.35}
+.ly-item small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+a.ly-item:hover{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+a.ly-item.st-done{border-color:var(--ok)}
+a.ly-item::after{content:" ↗";font-size:11px;color:var(--muted)}
+.ly-arrow{text-align:center;color:var(--muted);font-size:16px;line-height:24px}
+.chart-wrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.img{max-width:100%;border-radius:var(--r);border:1px solid var(--line)}
+.deeper{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font-size:14px}
+.deeper:hover{border-color:var(--accent)}
+.deeper b{color:var(--accent)}
+
+/* ---------- 自测 ---------- */
+.qz{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:12px 0}
+.qz.ok{border-color:var(--ok)}.qz.bad{border-color:var(--bad)}
+.qz-q{font-weight:600}
+.qz-q p{display:inline}
+.qz-n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;font-size:12px;margin-right:6px}
+.qz-t{font-size:12px;color:var(--muted);margin-right:4px}
+.qz-opts{display:grid;gap:8px;margin:10px 0 4px}
+.qz-o{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px;display:flex;gap:10px;align-items:baseline}
+.qz-o b{color:var(--muted)}
+.qz-o:hover{border-color:var(--accent)}
+.qz-o.picked{border-color:var(--accent);background:var(--accent-soft)}
+.qz.answered .qz-o{cursor:default}
+.qz-o.right{border-color:var(--ok);background:var(--ok-soft)}
+.qz-o.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.qz-submit,.qz-retry{margin-top:6px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 14px;font-size:13px;font-weight:600}
+.qz-exp:empty{display:none}
+.qz-exp{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px}
+.qz-verdict{font-weight:800}
+.quiz-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 16px;font-size:13px;color:var(--muted)}
+.stat b{display:block;font-size:20px;color:var(--fg)}
+
+/* ---------- 主线导览 / 路径 / 通用页面 ---------- */
+.page{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+.page h1{font-size:30px;margin:0 0 6px}
+.tour-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tour-grid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:28px;max-width:1400px;margin:0 auto;padding:24px}
+.tour-left{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto}
+.tour-left h1{font-size:22px;margin:0 0 4px;line-height:1.35}
+.tour-left .md{font-size:14px;color:var(--muted)}
+.tour-steps{list-style:none;padding:0;margin:14px 0 0;position:relative}
+.tour-steps li a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;color:var(--fg);font-size:14px}
+.tour-steps li a:hover{background:var(--soft)}
+.tour-steps li span{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:2px solid var(--edge2);background:var(--panel)}
+.tour-steps li.seen span{border-color:var(--ok);color:var(--ok)}
+.tour-steps li.on a{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.tour-steps li.on span{background:var(--accent);border-color:var(--accent);color:#fff}
+.tour-stage{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 30px;box-shadow:var(--shadow);min-height:60vh;animation:fade .35s}
+.tour-kicker{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:.06em}
+.tour-stage h2{font-size:26px;margin:4px 0 10px}
+.tour-nav{display:flex;justify-content:space-between;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.tour-prog{height:4px;background:var(--soft);border-radius:4px;overflow:hidden;margin:10px 0 0}
+.tour-prog i{display:block;height:100%;background:var(--accent)}
+.stage{margin:18px 0 26px}
+.stage-h{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.stage-n{width:32px;height:32px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
+.stage-h b{font-size:18px}
+.stage-h .stage-p{margin-left:auto;font-size:13px;color:var(--muted)}
+.note-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;margin:12px 0}
+.note-card pre{white-space:pre-wrap;font-family:var(--font);font-size:14px;margin-top:6px}
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+
+/* ---------- 弹窗 / 提示 ---------- */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:20px;backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.modal-box{position:relative;background:var(--panel);border-radius:18px;max-width:min(1200px,94vw);max-height:90vh;overflow:auto;padding:28px 32px;box-shadow:0 20px 60px rgba(0,0,0,.3);min-width:min(520px,90vw)}
+.modal-box.wide{width:94vw}
+.modal-box .mmd{cursor:default;border:0}
+.modal-box .mmd svg{max-width:none;width:100%;height:auto}
+.modal-x{position:absolute;right:14px;top:10px;border:0;background:none;font-size:26px;color:var(--muted)}
+.welcome h1{margin:0 0 4px;font-size:28px}
+.welcome .stats{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
+.welcome .acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.kbd{display:inline-block;min-width:24px;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font-family:var(--mono);font-size:12px;text-align:center;background:var(--soft)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:120;background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:all .25s;display:flex;gap:12px;align-items:center}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:600}
+
+@media (max-width:1200px){.node-view{grid-template-columns:230px minmax(0,1fr)}.toc{display:none}}
+@media (max-width:980px){.nav a{padding:6px 8px}.prog-bar{display:none}.tour-grid{grid-template-columns:1fr}.tour-left{position:static;max-height:none}}
+@media (max-width:860px){
+  .node-view{grid-template-columns:minmax(0,1fr)}.nav-tree{display:none}
+  .map-view{grid-template-columns:1fr;grid-template-rows:60vh auto;height:auto}.map-side{border-left:0;border-top:1px solid var(--line)}
+  .cards,.cmp{grid-template-columns:1fr}.search input{width:140px}.brand b{display:none}
+  .ly{grid-template-columns:1fr}.tl-it{grid-template-columns:1fr}.tl-it::before{display:none}.tl-time{text-align:left}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/map"><span class="logo">🧭</span><b id="t-title"></b></a>
+  <nav class="nav" id="nav">
+    <a href="#/map" data-v="map">全景图</a>
+    <a href="#/overview" data-v="overview">架构总览</a>
+    <a href="#/tour" data-v="tour">主线导览</a>
+    <a href="#/path" data-v="path">学习路径</a>
+    <a href="#/quiz" data-v="quiz">自测</a>
+    <a href="#/notes" data-v="notes">笔记</a>
+  </nav>
+  <div class="search"><input id="q" placeholder="搜索知识点（按 / ）" autocomplete="off"><div id="q-res" class="q-res"></div></div>
+  <div class="prog" title="已掌握 / 总数"><div class="prog-bar"><i id="prog-fill"></i></div><span id="prog-txt"></span></div>
+  <button id="err-badge" class="err-badge" hidden></button>
+  <button class="icon" id="btn-theme" title="切换明暗主题">🌓</button>
+  <div class="menu"><button class="icon" id="btn-menu" title="更多">⋯</button>
+    <div class="menu-pop" id="menu-pop">
+      <button data-m="export">⬇️ 导出学习进度</button>
+      <button data-m="import">⬆️ 导入学习进度</button>
+      <button data-m="notes-md">📝 导出笔记 Markdown</button>
+      <button data-m="help">⌨️ 快捷键</button>
+      <button data-m="welcome">👋 欢迎页</button>
+      <button data-m="reset">🗑 重置学习进度</button>
+    </div>
+  </div>
+</header>
+<main id="app"></main>
+<div id="modal" class="modal" hidden><div class="modal-box" id="modal-box"><button class="modal-x" data-act="close-modal">×</button><div id="modal-body"></div></div></div>
+<div id="toast" class="toast"></div>
+<input type="file" id="file-in" accept=".json,application/json" hidden>
+
+<script>
+(function(){
+'use strict';
+const D = {"meta":{"id":"mysql-demo","title":"MySQL 核心原理","subtitle":"跟着一条 SELECT 和一条 UPDATE，看懂数据库内部发生了什么","intro":"学 MySQL 最怕把 **架构、索引、事务、日志、锁** 当成互不相关的孤立概念去背。\n本页用两条真实 SQL 把它们串成一张网：\n- 读路径：`SELECT name FROM user WHERE id = 42`（Server 层 → B+ 树 → Buffer Pool → MVCC）\n- 写路径：`UPDATE user SET balance = balance - 100 WHERE id = 42`（行锁 → Undo / Redo / Binlog 两阶段提交）","generatedAt":"2026-12-27T16:14:26.356Z"},"groups":[{"id":"server","name":"Server 层","color":"#6366f1","desc":"连接、解析、优化、执行，与存储引擎无关"},{"id":"storage","name":"InnoDB 存储与索引","color":"#0ea5e9","desc":"数据怎么存、怎么快查、内存怎么缓存"},{"id":"tx","name":"事务、锁与日志","color":"#10b981","desc":"并发不乱、宕机不丢的底层保障"}],"overview":[{"type":"callout","style":"key","md":"MySQL 采用经典的 **两层插件式架构**：上层 **Server 层** 负责“听懂 SQL 并制定计划”，下层 **存储引擎层** 负责“把数据存好并取出来”。点击下方任意模块可直接进入学习。"},{"type":"layers","title":"MySQL 逻辑架构全景（点击模块深入）","arrow":"⇅","layers":[{"name":"客户端层","note":"JDBC / Go Driver / CLI","items":[{"label":"应用程序 / 客户端","desc":"建立 TCP 连接并发送 SQL"}]},{"name":"Server 层","color":"#6366f1","note":"跨存储引擎的公共能力","items":[{"label":"连接器","node":"connector","desc":"TCP / 认证 / 权限"},{"label":"解析器 & 优化器","node":"parser-optimizer","desc":"AST 与执行计划"},{"label":"执行器","node":"executor","desc":"鉴权并调用引擎接口"},{"label":"Binlog","node":"redo-binlog","desc":"归档日志 / 主从复制"}]},{"name":"InnoDB 存储引擎层","color":"#0ea5e9","note":"默认引擎，支持事务与行锁","items":[{"label":"Buffer Pool","node":"buffer-pool","desc":"内存数据页缓存"},{"label":"B+ 树索引","node":"bplus-tree","desc":"聚簇索引与二级索引"},{"label":"MVCC","node":"mvcc","desc":"多版本并发读"},{"label":"行锁 / 间隙锁","node":"locks","desc":"并发写控制"},{"label":"Redo / Undo Log","node":"redo-binlog","desc":"崩溃恢复与回滚"}]},{"name":"磁盘持久化层","color":"#64748b","note":"顺序写日志 + 刷脏页","items":["表空间文件 (.ibd)","Redo Log 文件","Binlog 文件"]}]},{"type":"mermaid","title":"读写核心链路对比","code":"flowchart LR\n  C[\"客户端\"] --> Conn[\"连接器\"] --> Opt[\"解析与优化器\"] --> Exec[\"执行器\"]\n  Exec -->|\"读：先查内存页\"| BP[\"Buffer Pool\"]\n  BP -->|\"未命中再读盘\"| Disk[\"B+ 树数据页 (.ibd)\"]\n  Exec -->|\"写：先记日志 (WAL)\"| Redo[\"Redo Log + Binlog\"]\n  Redo -.->|\"后台异步刷脏\"| Disk\n  click Conn href \"#/node/connector\"\n  click Opt href \"#/node/parser-optimizer\"\n  click Exec href \"#/node/executor\"\n  click BP href \"#/node/buffer-pool\"\n  click Disk href \"#/node/bplus-tree\"\n  click Redo href \"#/node/redo-binlog\"","caption":"点击图中模块可跳转到对应知识点，点击空白处可放大查看"}],"storylines":[{"title":"一条 SELECT 的奇幻漂流","intro":"从你按下回车开始，看看一条最普通的查询如何穿过 Server 层和 InnoDB，把结果带回给你。","example":{"lang":"sql","file":"query.sql","code":"-- 客户端已登录并开始事务\nSELECT name, balance\nFROM user\nWHERE id = 42;"},"overview":"sequenceDiagram\n  participant App as 客户端\n  participant Conn as 连接器\n  participant Planner as 解析与优化器\n  participant Exec as 执行器\n  participant InnoDB as InnoDB (Buffer Pool / B+树)\n  App->>Conn: 1. 认证并复用长连接\n  Conn->>Planner: 2. 词法/语法解析 + 选择主键索引\n  Planner->>Exec: 3. 生成执行计划\n  Exec->>InnoDB: 4. 请求主键 id=42 的记录\n  InnoDB->>InnoDB: 5. 查 Buffer Pool → 沿 B+ 树定位 → MVCC 可见性判断\n  InnoDB-->>Exec: 6. 返回数据行\n  Exec-->>App: 7. 返回 name, balance","steps":[{"title":"连接器：先验身份，再给门禁卡","node":"connector","lines":[1],"md":"客户端和 MySQL 先完成 TCP 三次握手，接着 **连接器** 校验用户名、密码，并把该用户的权限一次性读出来缓存到当前连接里。\n\n因为建连成本高，线上应用通常使用 **连接池（长连接）** 复用它。","blocks":[{"type":"callout","style":"warn","md":"MySQL 8.0 已**彻底移除查询缓存（Query Cache）**，不要再以为 SELECT 会先去查查询缓存。"}]},{"title":"解析器与优化器：读懂 SQL，挑最省力的路","node":"parser-optimizer","lines":[2,3,4],"md":"1. **解析器**把字符串拆成 Token，生成语法树（AST），确认 `SELECT`、`FROM user`、`WHERE id = 42` 语法没毛病。\n2. **优化器**估算不同执行方案的成本（CPU + 磁盘 I/O）：这里 `id` 是主键，走主键聚簇索引只需 3 次左右页查找，比全表扫描快几个数量级，于是敲定使用 `PRIMARY` 索引。"},{"title":"执行器：核对表权限，调引擎接口","node":"executor","lines":[2,3],"md":"执行器先检查你对 `user` 表有没有 `SELECT` 权限，然后按优化器的计划，调用 InnoDB 的接口：“帮我取 `id = 42` 这条记录”。\n\nServer 层不关心数据在磁盘上怎么排布，一切通过统一的**存储引擎 API**完成。"},{"title":"Buffer Pool：先看内存里有没有","node":"buffer-pool","lines":[4],"md":"InnoDB 读写数据的最小单位是 **16KB 的数据页（Page）**，而不是单行。\n\n它会先在内存的 **Buffer Pool** 里找目标页：\n- **命中**：直接内存读取（纳秒级）；\n- **未命中**：从磁盘把整页 16KB 读入 Buffer Pool，再用改进 LRU 链表管理淘汰。"},{"title":"B+ 树：3 步精准定位 id = 42","node":"bplus-tree","lines":[4],"md":"沿着 `user` 表的**聚簇索引 B+ 树**从根节点一路二分查找：\n根节点（常驻内存） → 中间分支节点 → 叶子节点数据页，再在页内通过页目录（Page Directory）二分定位到 `id = 42` 的完整行记录。\n\n因为主键索引的叶子节点直接存着整行数据（含 `name` 和 `balance`），这次查询**不需要回表**。"},{"title":"MVCC：这条记录对我可见吗？","node":"mvcc","lines":[2,4],"md":"如果此时恰好有另一个事务正在修改 `id = 42` 的余额但还没提交，当前 `SELECT` 既不能读到未提交的脏数据，也不该被写事务阻塞。\n\nInnoDB 通过 **ReadView + Undo Log 版本链**判断可见性：如果最新版本不可见，就顺着 `roll_pointer` 往回找一个对你可见的历史快照返回。"}]},{"title":"一条 UPDATE 如何做到宕机不丢？","intro":"读数据可以只看内存，但写数据如果断电丢了就是严重事故。看看 InnoDB 如何靠锁和双日志保证安全与高性能。","example":{"lang":"sql","file":"update.sql","code":"BEGIN;\nUPDATE user\nSET balance = balance - 100\nWHERE id = 42;\nCOMMIT;"},"steps":[{"title":"先定位并加排他行锁","node":"locks","lines":[2,4],"md":"执行器先通过 [[bplus-tree]] 找到 `id = 42`，InnoDB 在该主键索引记录上加 **排他锁（X 锁）**，防止其他事务同时修改同一行造成更新丢失。"},{"title":"记录 Undo Log 并改内存页","node":"mvcc","lines":[3],"md":"修改前，先把旧值写入 **Undo Log**（既用于 `ROLLBACK` 回滚，也为并发读提供 [[mvcc|MVCC]] 历史版本）。\n\n然后直接在 [[buffer-pool|Buffer Pool]] 里修改数据页——此时内存页比磁盘新，称为**脏页（Dirty Page）**，并不急着随机写磁盘。"},{"title":"两阶段提交：Redo Log 与 Binlog 对齐","node":"redo-binlog","lines":[5],"md":"为什么不直接刷脏页？因为随机磁盘 I/O 太慢；改用 **WAL（Write-Ahead Logging）** 把修改**顺序追加**到日志里就快得多：\n1. InnoDB 写 **Redo Log**，状态置为 `prepare`；\n2. Server 层写 **Binlog** 并刷盘；\n3. InnoDB 把 Redo Log 标记为 `commit`，事务提交成功！"}]}],"path":[{"title":"第一阶段：请求怎么进门（Server 层）","desc":"先搞清 SQL 在进入存储引擎前经历了什么","nodes":["connector","parser-optimizer","executor"]},{"title":"第二阶段：数据怎么存和查（InnoDB 核心）","desc":"理解为什么索引快、为什么内存缓冲至关重要","nodes":["bplus-tree","buffer-pool"]},{"title":"第三阶段：并发与容灾（事务、锁、日志）","desc":"掌握高并发不乱、断电不丢的底层机制","nodes":["mvcc","locks","redo-binlog"]}],"links":[{"from":"bplus-tree","to":"locks","label":"锁加在索引记录上"},{"from":"buffer-pool","to":"redo-binlog","label":"脏页靠 Redo 兜底"}],"nodes":[{"id":"connector","title":"连接器与连接池","group":"server","summary":"负责建立客户端连接、校验身份与权限，并在连接生命周期内维护会话状态。","hook":"管理员刚用 `REVOKE` 撤销了某账号的权限，为什么它已经连上的会话还能继续查数据？","difficulty":1,"minutes":10,"tags":["Server层","TCP","长连接"],"prereq":[],"related":["executor"],"blocks":[{"type":"callout","style":"analogy","md":"连接器就像大楼前台：你进门时刷身份证查权限，拿到一张**门禁卡**；之后在楼里刷这张卡就行，直到你离开大楼重新领卡，前台改了系统权限才会对你生效。"},{"type":"steps","title":"一次建连的三件事","steps":[{"title":"TCP 握手","md":"客户端与 MySQL 服务端（默认 3306 端口）完成 TCP 三次握手。"},{"title":"身份认证","md":"校验用户名、密码与允许登录的主机（Host）。失败直接返回 `Access denied`。"},{"title":"加载权限并驻留","md":"从权限表读取该用户的全部权限并**缓存在当前连接对象中**，后续鉴权都以这份快照为准。"}]},{"type":"compare","title":"长连接 vs 短连接","items":[{"title":"长连接（推荐）","tag":"连接池","pros":["省去反复 TCP 握手与认证开销","高并发下吞吐量显著更高"],"cons":["连接占用内存不会立刻释放，太久不清理可能导致 OOM"],"verdict":"配合连接池使用，并定期断开重建或执行 `mysql_reset_connection`"},{"title":"短连接","tag":"用完即断","pros":["内存释放及时","服务端并发连接数低"],"cons":["每次 SQL 都要建连，延迟高、易触发端口耗尽"],"verdict":"仅适合极低频的运维脚本"}]},{"type":"callout","style":"warn","md":"空闲连接默认 8 小时（`wait_timeout`）后会被服务端自动断开；所以业务侧连接池一定要配置保活检测或小于 `wait_timeout` 的最大存活时间。"}],"takeaways":["连接器在建连时一次性拉取权限；已建立的连接不会立即感知权限变更。","线上应使用连接池复用长连接，但要注意连接泄漏与内存缓慢增长。","MySQL 8.0 已彻底移除查询缓存，不要把它算在现代 MySQL 的执行链路里。"],"quiz":[{"q":"DBA 给一个在线账号新增了某张表的查询权限，该账号**已有**的长连接能立刻查到这张表吗？","answer":false,"explain":"权限在建连时读入连接会话缓存，已有连接需要重新建立连接后才会拿到最新权限。"},{"q":"线上全部使用长连接且几乎从不断开，最容易遇到什么问题？","options":["SQL 语法解析变慢","MySQL 进程内存持续上涨甚至触发 OOM","索引失效","Binlog 停止写入"],"answer":1,"explain":"MySQL 执行过程中临时申请的内存挂在连接对象上，通常在连接断开时才彻底释放，长期不断开会导致内存越积越多。"}]},{"id":"parser-optimizer","title":"解析器与优化器","group":"server","summary":"解析器把 SQL 变成抽象语法树，优化器基于成本模型挑选最优索引与连接顺序。","hook":"明明建了索引，为什么 MySQL 有时候偏偏不走，宁愿全表扫描？","difficulty":2,"minutes":15,"tags":["AST","CBO","EXPLAIN"],"prereq":["connector"],"related":["bplus-tree","executor"],"blocks":[{"type":"callout","style":"analogy","md":"解析器像**翻译官**，确认你的话语法通顺并转成内部指令；优化器像**导航软件**，计算多条路线的综合耗时（距离 + 堵车），挑一条总成本最低的路线。"},{"type":"mermaid","title":"从 SQL 字符串到执行计划","code":"flowchart LR\n  SQL[\"SQL 文本\"] --> Lex[\"词法分析\u003cbr/>识别关键字/表名/列名\"]\n  Lex --> Syn[\"语法分析\u003cbr/>生成 AST\"]\n  Syn --> Pre[\"预处理器\u003cbr/>检查表和列是否存在\"]\n  Pre --> Opt[\"基于成本的优化器 (CBO)\u003cbr/>结合统计信息估算 Cost\"]\n  Opt --> Plan[\"最优执行计划\"]"},{"type":"code","lang":"sql","title":"用 EXPLAIN 偷看优化器的决定","code":"EXPLAIN SELECT name, balance\nFROM user\nWHERE id = 42;","highlight":[1,3],"notes":[{"line":1,"text":"重点看输出里的 `type`（访问类型）、`key`（实际用到的索引）、`rows`（预估扫描行数）和 `Extra`。"},{"line":3,"text":"主键等值查询通常对应 `type = const`，是最快的级别之一。"}]},{"type":"table","title":"EXPLAIN 常见 type 性能从好到差","headers":["type","含义","典型场景"],"rows":[["`const`","最多匹配 1 行，直接定位","主键或唯一索引的常量等值查询"],["`ref`","非唯一索引等值匹配","普通二级索引 `WHERE city = '上海'`"],["`range`","索引范围扫描","`BETWEEN`、`>`、`IN (...)`"],["`index`","扫描整棵索引树","覆盖索引但无有效过滤条件"],["`ALL`","全表扫描（逐行读聚簇索引）","没有可用索引，或优化器认为走索引回表成本更高"]]},{"type":"callout","style":"tip","md":"为什么有时“有索引却不走”？如果二级索引筛选出的行数太多（例如超过全表 20%~30%），**回表随机读**的成本反而高于直接**顺序全表扫描**，优化器就会主动放弃索引。"}],"takeaways":["解析器负责词法/语法分析（报错 `You have an error in your SQL syntax` 就来自这里）。","MySQL 优化器是**基于成本（CBO）**的，依赖采样统计信息估算 I/O 与 CPU 成本。","优化器选错索引时，先看 `EXPLAIN`，再检查统计信息是否过期（`ANALYZE TABLE`）或 SQL 写法是否破坏了索引。"],"quiz":[{"q":"下列哪种情况最可能导致优化器有二级索引却选择全表扫描？","options":["使用了 `SELECT *` 且过滤条件命中了表里 60% 的行","查询条件是主键等值查询 `WHERE id = 1`","关闭了查询缓存","使用了长连接"],"answer":0,"explain":"命中 60% 的行意味着大量随机回表，成本高于直接顺序扫描聚簇索引，优化器会选择全表扫描。"},{"q":"如果 SQL 里把表名写错了（表不存在），报错发生在哪个阶段？","options":["连接器","词法分析","预处理器 / 解析阶段","InnoDB 存储引擎"],"answer":2,"explain":"词法和语法只校验 SQL 结构，表和列是否存在由解析后的预处理器校验元数据确认。"}]},{"id":"executor","title":"执行器与引擎接口","group":"server","summary":"核对操作权限，按执行计划循环调用存储引擎提供的统一接口读写数据。","hook":"为什么同一套 MySQL Server 可以同时支持 InnoDB、MyISAM、Memory 等完全不同的存储引擎？","difficulty":1,"minutes":8,"tags":["Server层","Handler API"],"prereq":["parser-optimizer"],"related":["buffer-pool"],"blocks":[{"type":"md","md":"答案在于**抽象接口（Handler API）**。执行器不需要知道数据是存在 B+ 树里还是哈希表里，它只管按计划调用引擎暴露的标准方法：取第一行、取下一行、按索引查找、写入一行……"},{"type":"steps","title":"执行器如何驱动一次查询","steps":[{"title":"二次权限校验","md":"确认当前用户对目标表和列有对应的 `SELECT / UPDATE` 权限（结合 [[connector]] 缓存的权限信息）。"},{"title":"打开表并调引擎接口","md":"根据表的定义找到对应引擎（如 InnoDB），按 [[parser-optimizer]] 给出的执行计划调用 `ha_index_read_map` 等接口。"},{"title":"循环过滤与收集结果","md":"引擎每返回一行，执行器检查剩余 `WHERE` 条件；满足就加入结果集，直到引擎告知没有更多行。"}]},{"type":"callout","style":"key","md":"慢查询日志里的 `rows_examined`（扫描行数），很多时候就是**执行器调用引擎取行的次数**；但像索引下推（ICP）等优化会在引擎内部先过滤掉一批行，从而减少引擎与执行器之间的交互次数。"}],"takeaways":["执行器是 Server 层与存储引擎层之间的桥梁，通过统一 Handler API 实现引擎可插拔。","表级/列级权限检查在执行器（及打开表阶段）完成。"],"quiz":[{"q":"关于执行器与存储引擎的分工，哪项说法正确？","options":["执行器直接读写磁盘上的 `.ibd` 文件","执行器按执行计划调用存储引擎 API，不关心底层物理存储格式","优化器位于 InnoDB 存储引擎内部","一个 MySQL 实例里所有表必须使用同一种存储引擎"],"answer":1,"explain":"物理文件由存储引擎管理，Server 层执行器只调用标准引擎接口；同一实例的不同表可以使用不同引擎。"}]},{"id":"bplus-tree","title":"B+ 树与聚簇索引","group":"storage","summary":"InnoDB 用矮胖的 B+ 树组织数据，把千万级查询压进 3 次磁盘 I/O 以内。","hook":"为什么数据库索引偏偏选了 B+ 树，而不用内存里常见的哈希表或红黑树？","difficulty":2,"minutes":20,"tags":["索引","数据结构","回表"],"prereq":["parser-optimizer"],"related":["buffer-pool","locks"],"blocks":[{"type":"callout","style":"analogy","md":"磁盘读一次非常慢（相当于跑一趟图书馆）。红黑树每层只分 2 叉，1000 万条数据要跑 24 趟；**B+ 树每页塞上千个路标**，3 趟就能精准找到任何一本书，而且最底层书架按编号连成一条走廊，适合成排搬书（范围查询）。"},{"type":"chart","title":"存储介质随机读延迟对比（对数刻度）","height":240,"config":{"type":"bar","data":{"labels":["内存 (RAM)","NVMe SSD","SATA SSD","机械硬盘 (HDD)"],"datasets":[{"label":"典型随机读延迟 (微秒 μs)","data":[0.1,20,100,10000],"backgroundColor":["#10b981","#0ea5e9","#6366f1","#ef4444"]}]},"options":{"scales":{"y":{"type":"logarithmic"}},"plugins":{"legend":{"display":false}}}},"caption":"内存与磁盘存在 2~5 个数量级的速度鸿沟，减少磁盘 I/O 次数是数据库数据结构设计的第一原则"},{"type":"mermaid","title":"聚簇索引 vs 二级索引（以及什么是回表）","code":"flowchart TB\n  subgraph Secondary[\"二级索引 idx_name (按 name 排序)\"]\n    S1[\"非叶子页：索引键 + 页指针\"] --> S2[\"叶子页：name='Alice' → 主键 id=42\"]\n  end\n  subgraph Cluster[\"聚簇索引 PRIMARY (按 id 排序)\"]\n    P1[\"非叶子页：id 范围 + 页指针\"] --> P2[\"叶子页：id=42 | name='Alice' | balance=500\"]\n  end\n  S2 -.->|\"回表：拿主键 id=42 再查一次聚簇索引\"| P1"},{"type":"compare","title":"索引数据结构取舍","items":[{"title":"B+ 树","tag":"InnoDB 主力","pros":["树高极低（3 层可存千万行）","叶子节点双向链表，范围查询和排序极快","非叶子不存数据，单页扇出更大"],"cons":["随机主键插入易引发页分裂"],"verdict":"综合能力最均衡，适合磁盘型通用数据库"},{"title":"哈希表","pros":["等值查询 O(1)"],"cons":["不支持范围查询（>、\u003c、BETWEEN）和 ORDER BY","不支持联合索引最左前缀"],"verdict":"适合精确 KV 查找（InnoDB 内部用自适应哈希索引做补充）"},{"title":"红黑树 / 二叉树","pros":["内存里实现简单、增删稳定"],"cons":["每个节点最多 2 个分支，百万数据树高 ~20 层，磁盘 I/O 不可接受"],"verdict":"适合纯内存结构，不适合磁盘存储"}]},{"type":"flip","title":"高频概念翻翻卡（点击翻面自测）","items":[{"front":"什么是**覆盖索引**？","back":"你要查的所有列都在当前二级索引里（例如 `SELECT id, name FROM user WHERE name = 'Alice'`），**无需回表**。"},{"front":"为什么推荐用**自增主键**而非随机 UUID？","back":"自增主键顺序追加写，几乎不触发**页分裂**，页填充率高；且主键越短，所有二级索引叶子节点占用的空间就越小。"},{"front":"什么是**最左前缀原则**？","back":"联合索引 `(a, b, c)` 先按 `a` 排、再按 `b`、再按 `c`。查询必须从 `a` 开始连续匹配，遇到范围条件（`>`、`\u003c`）后右侧列通常无法继续用于索引查找。"}]}],"takeaways":["B+ 树非叶子节点只存键值与指针，单页 16KB 可容纳上千指针，3 层即可支撑千万级数据。","InnoDB 表数据本身就是按主键组织的聚簇索引；二级索引叶子存的是主键值。","善用**覆盖索引**和**最左前缀原则**，可以大幅减少回表与扫描行数。"],"quiz":[{"q":"表 `user(id PK, name, age, balance)` 上建了联合索引 `idx_name_age(name, age)`，下面哪条查询**不需要回表**？","options":["`SELECT * FROM user WHERE name = 'Alice'`","`SELECT id, name, age FROM user WHERE name = 'Alice'`","`SELECT name, balance FROM user WHERE name = 'Alice'`","`SELECT balance FROM user WHERE age = 20`"],"answer":1,"explain":"二级索引 `idx_name_age` 的叶子节点包含 `(name, age, id)`，选项 B 需要的三列全部在索引中，构成覆盖索引，无需回表。"},{"q":"相比 B 树（非叶子节点也存整行数据），B+ 树在磁盘数据库中的核心优势有哪些？（多选）","options":["非叶子节点不存行数据，单页能放更多索引键，树更矮、I/O 更少","叶子节点通过指针相连，范围查询不用反复回溯上层节点","每次查询的路径长度稳定（都落到叶子节点）","完全不需要占磁盘空间"],"answer":[0,1,2],"explain":"前三条正是 B+ 树胜过 B 树的经典原因；B+ 树当然仍需占用磁盘空间。"}]},{"id":"buffer-pool","title":"Buffer Pool 内存缓冲池","group":"storage","summary":"InnoDB 在内存中开辟的数据页缓存区，读写都在这里完成，用改进 LRU 防止全表扫描污染缓存。","hook":"平时接口 2ms 响应，为什么跑了一次凌晨的离线全表导出，线上核心查询突然全变慢了？","difficulty":2,"minutes":15,"tags":["内存","LRU","脏页"],"prereq":["bplus-tree"],"related":["redo-binlog"],"blocks":[{"type":"callout","style":"analogy","md":"Buffer Pool 像你的**书桌**：常用的书放桌上随手翻，不常用的放书架（磁盘）。如果有人抱来一箱只翻一次的旧报纸全堆桌上，会把你的常用工具书全挤掉——这就是“缓存污染”。"},{"type":"mermaid","title":"InnoDB 改进型 LRU 链表（冷热分区）","code":"flowchart LR\n  subgraph Young[\"热数据区 Young (~63%)\"]\n    Y1[\"高频热点页\"] --- Y2[\"热区尾部\"]\n  end\n  subgraph Old[\"冷数据区 Old (~37%)\"]\n    O1[\"midpoint 新页入口\"] --- O2[\"待淘汰页\"]\n  end\n  New[\"磁盘新读入的页\"] -->|\"先插到 midpoint\"| O1\n  O1 -->|\"停留超过 1 秒后再次被访问才晋升\"| Y1\n  Y2 --- O1","caption":"默认 `innodb_old_blocks_pct = 37`，`innodb_old_blocks_time = 1000ms`"},{"type":"cards","title":"Buffer Pool 里的三条核心链表","cols":3,"items":[{"icon":"🆓","title":"Free List","md":"记录还有哪些**空闲缓存页**可以直接装入新数据。"},{"icon":"🔥","title":"LRU List","md":"管理已使用的页，按冷热分区决定内存满时**淘汰谁**。"},{"icon":"✏️","title":"Flush List","md":"串起所有被修改过但尚未写回磁盘的**脏页**，供后台线程批量刷盘。"}]},{"type":"callout","style":"tip","md":"在专用数据库服务器上，通常建议把 `innodb_buffer_pool_size` 设为物理内存的 **60% ~ 80%**，让热数据和热点索引尽可能常驻内存。"}],"takeaways":["InnoDB 以 **16KB 页**为单位缓存数据，读先查 Buffer Pool，写也是先改 Buffer Pool 变成脏页。","改进 LRU 通过 **Young / Old 分区 + 1 秒晋升门槛**，避免全表扫描和预读把真正的热点数据挤出内存。","脏页由后台线程异步刷盘，崩溃安全靠 [[redo-binlog|Redo Log]] 兜底。"],"quiz":[{"q":"InnoDB 的 LRU 链表把新从磁盘读入的页放到哪里？","options":["直接放到链表最头部（最热位置）","放到链表尾部","放到 Young 区与 Old 区交界的 midpoint（冷区头部）","放到 Flush List"],"answer":2,"explain":"新页先放进 Old 区头部，只有停留超过 `innodb_old_blocks_time`（默认 1s）后再次被访问，才会晋升到 Young 区头部，从而防住全表扫描污染缓存。"},{"q":"修改一行数据时，InnoDB 会同步把对应的 16KB 数据页立刻刷回 `.ibd` 磁盘文件。","answer":false,"explain":"同步随机刷数据页太慢；InnoDB 先改 Buffer Pool 标为脏页，靠顺序写 Redo Log 保证持久性，再由后台异步批量刷脏页。"}]},{"id":"mvcc","title":"MVCC 与事务隔离级别","group":"tx","summary":"通过隐藏字段、Undo Log 版本链和 ReadView，让普通 SELECT 不加锁也能读到一致的历史快照。","hook":"事务 A 正在改某行数据还没提交，事务 B 去 `SELECT` 这行——为什么 B 既不会被卡住，也不会读到半成品？","difficulty":3,"minutes":20,"tags":["事务","隔离级别","Undo Log","ReadView"],"prereq":["bplus-tree"],"related":["locks","redo-binlog"],"blocks":[{"type":"callout","style":"analogy","md":"MVCC 就像 **Git 历史提交**：你在某个时间点拍了一张快照（ReadView），即使别人后来又提交了新版本，你依然可以顺着提交链（Undo Log）看到你拍快照时该看到的那个版本，读写互不挡道。"},{"type":"mermaid","title":"行记录隐藏列与 Undo Log 版本链","code":"flowchart LR\n  Cur[\"当前最新行\u003cbr/>balance=400\u003cbr/>trx_id=102\"] -->|\"roll_pointer\"| U1[\"Undo 版本 1\u003cbr/>balance=500\u003cbr/>trx_id=100\"]\n  U1 -->|\"roll_pointer\"| U2[\"Undo 版本 2\u003cbr/>balance=800\u003cbr/>trx_id=85\"]","caption":"每行隐藏了 `trx_id`（最近修改它的事务 ID）和 `roll_pointer`（指向上一个历史版本）"},{"type":"table","title":"四种标准隔离级别对比","headers":["隔离级别","脏读","不可重复读","幻读","InnoDB 实现要点"],"rows":[["读未提交 (RU)","可能","可能","可能","直接读最新行，不走 ReadView"],["读已提交 (RC)","避免","可能","可能","**每条 SELECT** 都重新生成一次 ReadView"],["可重复读 (RR · 默认)","避免","避免","快照读避免 / 当前读靠间隙锁","**整个事务第一次 SELECT** 生成 ReadView 并复用"],["串行化 (Serializable)","避免","避免","避免","普通 SELECT 也隐式加共享锁"]]},{"type":"details","summary":"ReadView 判断可见性的 4 条规则（点击展开）","md":"ReadView 里记录了创建瞬间**活跃（未提交）的事务 ID 列表** `m_ids`、其中的最小值 `min_trx_id`、以及系统下一个待分配的 `max_trx_id`。拿到某版本的 `trx_id` 时：\n1. `trx_id == creator_trx_id`：我自己改的，**可见**；\n2. `trx_id \u003c min_trx_id`：在我拍快照前早就提交了，**可见**；\n3. `trx_id >= max_trx_id`：在我拍快照后才开启的事务，**不可见**；\n4. 落在 `[min_trx_id, max_trx_id)` 之间：如果在 `m_ids` 里说明当时还没提交（**不可见**），不在说明已提交（**可见**）。\n\n不可见就顺着 `roll_pointer` 继续往前找，直到找到可见版本。"},{"type":"callout","style":"warn","md":"MVCC 只作用于**快照读**（普通 `SELECT`）。如果是 `SELECT ... FOR UPDATE`、`UPDATE`、`DELETE`，属于**当前读**，会读最新已提交数据并加[[locks|锁]]。"}],"takeaways":["MVCC 由 **隐藏列（trx_id / roll_pointer）+ Undo Log 版本链 + ReadView** 共同实现，做到读写不阻塞。","RC 与 RR 的核心区别，在于 **ReadView 的生成时机**：RC 每条语句建一个，RR 整个事务复用第一个。","长事务会拖住旧的 ReadView，导致大量 Undo Log 无法清理，引发磁盘膨胀和查询变慢。"],"quiz":[{"q":"在 InnoDB 中，读已提交（RC）和可重复读（RR）在 MVCC 实现上的最核心区别是什么？","options":["RC 不用 Undo Log，RR 才用","RC 每次快照读都生成新 ReadView，RR 在事务第一次快照读时生成并复用","RR 对普通 SELECT 也加排他锁","RC 不支持事务回滚"],"answer":1,"explain":"正是因为 RR 复用同一个 ReadView，后续提交的其他事务对它不可见，从而实现可重复读。"},{"q":"以下哪些语句在 InnoDB 中属于“当前读”（会加锁而不是只读 MVCC 快照）？（多选）","options":["`SELECT * FROM user WHERE id = 42`","`SELECT * FROM user WHERE id = 42 FOR UPDATE`","`UPDATE user SET balance = 0 WHERE id = 42`","`DELETE FROM user WHERE id = 42`"],"answer":[1,2,3],"explain":"普通 SELECT 是快照读；带锁读（FOR UPDATE / LOCK IN SHARE MODE）以及 UPDATE / DELETE 都是当前读。"}]},{"id":"locks","title":"行锁、间隙锁与死锁","group":"tx","summary":"InnoDB 的行锁加在索引记录上；在 RR 级别下通过临键锁（Next-Key Lock）锁住间隙以防止当前读幻读。","hook":"为什么一条看起来只改一行的 `UPDATE`，有时候却把整张表其他不相关的写入也给堵死了？","difficulty":3,"minutes":15,"tags":["行锁","Gap Lock","死锁"],"prereq":["bplus-tree","mvcc"],"related":["redo-binlog"],"blocks":[{"type":"callout","style":"danger","md":"**InnoDB 的行锁是加在索引上的！** 如果 `UPDATE / DELETE` 的 `WHERE` 条件没有命中任何索引，InnoDB 只能扫描聚簇索引并把**所有记录和间隙都锁上**，效果等同于锁表。"},{"type":"cards","title":"InnoDB 三种核心行级锁","cols":3,"items":[{"icon":"🔒","title":"记录锁 (Record Lock)","md":"只锁住**某一条**具体的索引记录本身，例如主键等值更新 `WHERE id = 42`。"},{"icon":"↔️","title":"间隙锁 (Gap Lock)","md":"锁住两条索引记录**之间的空隙**（不含记录本身），阻止其他事务往缝隙里 `INSERT` 新行。"},{"icon":"🔐","title":"临键锁 (Next-Key Lock)","md":"**记录锁 + 间隙锁**（左开右闭区间 `(a, b]`），是 RR 级别下的默认加锁单位，用来防当前读幻读。"}]},{"type":"mermaid","title":"典型死锁场景（循环等待）","code":"sequenceDiagram\n  participant T1 as 事务 A\n  participant T2 as 事务 B\n  T1->>T1: 锁住 id = 1\n  T2->>T2: 锁住 id = 2\n  T1-->>T2: 请求锁 id = 2（等待 B 释放）\n  T2-->>T1: 请求锁 id = 1（等待 A 释放 → 死锁！）\n  Note over T1,T2: InnoDB 死锁检测介入，回滚代价较小的事务"},{"type":"callout","style":"tip","md":"降低死锁和锁冲突的实战原则：**① 尽量用索引精准定位；② 保持事务短小，别在事务里调远程 RPC；③ 多行更新约定统一的加锁顺序（如按主键升序）**。"}],"takeaways":["InnoDB 行锁加在索引上，无索引条件更新极易退化为全表加锁。","RR 隔离级别下靠 Next-Key Lock 锁住区间防止当前读幻读；RC 级别没有间隙锁。","InnoDB 默认开启死锁检测，发现环路会主动回滚其中一个事务，业务需做好幂等重试。"],"quiz":[{"q":"在可重复读（RR）下，`UPDATE user SET balance = 0 WHERE phone = '1380000'` 中 `phone` 列**没有索引**，会发生什么？","options":["只锁住匹配到的那一行","不加任何锁","扫描聚簇索引并锁住所有记录与间隙，极大阻塞并发写","报错拒绝执行"],"answer":2,"explain":"InnoDB 行锁加在索引上，没有索引只能全表扫描聚簇索引，在 RR 下会对扫描到的所有记录和间隙加锁。"},{"q":"间隙锁（Gap Lock）本身之间会互相冲突吗？","answer":false,"explain":"间隙锁的目的是阻止“往间隙里插入新记录”，两个事务可以同时对同一段间隙持有间隙锁；真正会阻塞的是向该间隙插入数据的插入意向锁。"}]},{"id":"redo-binlog","title":"Redo Log、Binlog 与两阶段提交","group":"tx","summary":"WAL 让随机写变顺序写，两阶段提交保证 InnoDB 的崩溃恢复日志与 Server 层的归档复制日志永远一致。","hook":"既然 MySQL 已经有 Binlog 了，为什么 InnoDB 还要多此一举再写一份 Redo Log？","difficulty":3,"minutes":20,"tags":["WAL","崩溃恢复","两阶段提交","主从复制"],"prereq":["buffer-pool"],"related":["mvcc","locks"],"blocks":[{"type":"compare","title":"Redo Log vs Binlog","items":[{"title":"Redo Log（重做日志）","tag":"InnoDB 特有","pros":["物理日志：记录“某个页做了什么改动”，具备 **崩溃恢复（Crash-Safe）** 能力","固定大小循环写，顺序 I/O 极快"],"cons":["会被覆盖，不能用于全量归档或主从同步"],"verdict":"保证断电后 Buffer Pool 里没来得及刷盘的脏页不丢失"},{"title":"Binlog（归档日志）","tag":"Server 层共有","pros":["逻辑日志：记录语句或行变更，追加写不覆盖","支持**主从复制**与**按时间点恢复（PITR）**"],"cons":["不知道哪些脏页已落盘，本身不具备 InnoDB 崩溃恢复能力"],"verdict":"负责数据归档、备份恢复和主从同步"}]},{"type":"mermaid","title":"两阶段提交（2PC）时序","code":"sequenceDiagram\n  participant Exec as 执行器 (Server)\n  participant InnoDB as InnoDB 引擎\n  participant Redo as Redo Log\n  participant Bin as Binlog\n  Exec->>InnoDB: 1. 修改 Buffer Pool 内存页\n  InnoDB->>Redo: 2. 写 Redo Log（状态 = prepare）\n  InnoDB-->>Exec: 告知已准备就绪\n  Exec->>Bin: 3. 写 Binlog 并刷盘\n  Exec->>InnoDB: 4. 调用提交接口\n  InnoDB->>Redo: 5. 将 Redo Log 改为 commit 状态","caption":"任何时刻发生断电，重启恢复时都以 Binlog 是否完整作为裁决依据"},{"type":"steps","title":"如果在两阶段提交中途断电，重启后怎么办？","steps":[{"title":"在步骤 2 和 3 之间断电","md":"Redo Log 处于 `prepare` 状态，且 Binlog 里**没有**对应记录 → 重启恢复时直接**回滚**该事务，主从一致。"},{"title":"在步骤 3 和 5 之间断电","md":"Redo Log 处于 `prepare` 状态，但检查发现 Binlog 里**已有完整记录** → 重启恢复时直接**提交**该事务，依然主从一致！"},{"title":"如果不做两阶段提交会怎样？","md":"无论先写 Redo 还是先写 Binlog，只要中间崩溃，就会出现“主库有、从库无”或“从库有、主库无”的**数据不一致**。"}]},{"type":"callout","style":"key","md":"生产环境保证“双 1”最安全：`innodb_flush_log_at_trx_commit = 1`（每次提交 Redo 刷盘）且 `sync_binlog = 1`（每次提交 Binlog 刷盘）。"}],"takeaways":["WAL（先写日志再异步刷脏页）把随机磁盘写转化为顺序写，是数据库兼顾性能与持久性的关键。","Redo Log 归 InnoDB，负责崩溃恢复；Binlog 归 Server 层，负责主从复制与归档。","两阶段提交把 Redo 拆成 `prepare` 和 `commit`，以 Binlog 是否完整作为崩溃恢复的唯一裁判。"],"quiz":[{"q":"两阶段提交中，Redo Log 已写入 `prepare` 且 Binlog 也已完整刷盘，但在把 Redo Log 改为 `commit` 前突然断电，重启后 MySQL 会怎么处理这个事务？","options":["直接回滚该事务","提交该事务，使其生效","数据库无法启动，必须人工修复","删除 Binlog 里的对应记录"],"answer":1,"explain":"重启恢复时发现 Redo 处于 prepare 且对应 Binlog 完整，说明从库可能已经拉走了这份 Binlog，因此主库会直接提交该事务以保证主从一致。"},{"q":"关于 Redo Log 和 Binlog，下面哪项描述是正确的？","options":["Redo Log 是 Server 层的，所有引擎都能用","Binlog 采用固定大小循环覆盖写","Redo Log 保证崩溃恢复，Binlog 用于主从复制与归档恢复","有了 Binlog 后可以关闭 Redo Log 来提升性能"],"answer":2,"explain":"Redo Log 属于 InnoDB 且循环写，负责崩溃恢复；Binlog 属于 Server 层且追加写，负责复制与归档，二者不可互相替代。"}]}]};
+const app = document.getElementById('app');
+if(!D){app.innerHTML='<div class="empty">未注入知识数据，请用 build.mjs 构建本页面。</div>';return;}
+
+/* ================= 工具 ================= */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let _uid=0;const uid=p=>(p||'k')+(++_uid);
+const PALETTE=['#6366f1','#0ea5e9','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16'];
+const ERR=window.__KM_ERRORS__=[];
+function reportErr(where,e){const msg=String((e&&e.message)||e);if(!ERR.some(x=>x.where===where&&x.msg===msg))ERR.push({where,msg});console.warn('[knowledge-map]',where,msg);updateErrBadge();}
+const TIMERS=new Set();
+const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ================= 数据归一化 ================= */
+const meta=D.meta||{};
+const groups=D.groups||[];
+const nodes=D.nodes||[];
+const storylines=D.storylines||[];
+const G={};groups.forEach((g,i)=>{G[g.id]=Object.assign({},g,{color:g.color||PALETTE[i%PALETTE.length],idx:i});});
+const N={};nodes.forEach((n,i)=>{n.idx=i;n.prereq=n.prereq||[];n.related=n.related||[];n.blocks=n.blocks||[];n.quiz=n.quiz||[];n.tags=n.tags||[];if(!G[n.group]){G[n.group]={id:n.group,name:n.group,color:PALETTE[i%PALETTE.length],idx:999};}N[n.id]=n;});
+const DEP={};nodes.forEach(n=>{DEP[n.id]=DEP[n.id]||[];n.prereq.forEach(p=>{(DEP[p]=DEP[p]||[]).push(n.id);});});
+const groupNodes=gid=>nodes.filter(n=>n.group===gid);
+const groupList=Object.values(G).sort((a,b)=>a.idx-b.idx);
+
+/* 学习路径：优先使用作者给定的 path，否则按前置依赖分层 */
+const STAGES=(function(){
+  if(Array.isArray(D.path)&&D.path.length){
+    const seen=new Set();const st=D.path.map((s,i)=>({title:s.title||('阶段 '+(i+1)),desc:s.desc||'',nodes:(s.nodes||[]).filter(id=>N[id]&&!seen.has(id)&&seen.add(id))}));
+    const rest=nodes.filter(n=>!seen.has(n.id)).map(n=>n.id);
+    if(rest.length)st.push({title:'其他',desc:'',nodes:rest});
+    return st;
+  }
+  const memo={},visiting={};
+  const lv=id=>{if(memo[id]!=null)return memo[id];if(visiting[id])return 0;visiting[id]=1;const ps=N[id].prereq.filter(p=>N[p]);memo[id]=ps.length?1+Math.max(...ps.map(lv)):0;return memo[id];};
+  nodes.forEach(n=>lv(n.id));
+  const max=Math.max(0,...Object.values(memo));const st=[];
+  for(let i=0;i<=max;i++){
+    const ns=nodes.filter(n=>memo[n.id]===i).sort((a,b)=>(G[a.group].idx-G[b.group].idx)||(a.idx-b.idx)).map(n=>n.id);
+    if(ns.length)st.push({title:'阶段 '+(st.length+1),desc:i===0?'没有前置依赖，可以直接开始':'建议先完成上一阶段',nodes:ns});
+  }
+  return st;
+})();
+const ORDER=STAGES.flatMap(s=>s.nodes);
+
+/* ================= 存储 ================= */
+const KEY='km:'+(meta.id||meta.title||'default');
+let S;
+function loadS(){
+  let raw={};try{raw=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){}
+  S=Object.assign({status:{},notes:{},quiz:{},tour:{},welcomed:false,theme:null,mapMode:'group',last:null},raw);
+}
+loadS();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){reportErr('storage',e);}}
+const st=id=>S.status[id]||'todo';
+const ST_LABEL={todo:'未学',learning:'学习中',done:'已掌握'};
+const doneCount=ids=>ids.filter(id=>st(id)==='done').length;
+function nextNode(){
+  const ok=id=>N[id].prereq.every(p=>!N[p]||st(p)==='done');
+  return ORDER.find(id=>st(id)!=='done'&&ok(id))||ORDER.find(id=>st(id)!=='done')||null;
+}
+
+/* ================= Markdown / 引用 ================= */
+if(window.marked){marked.setOptions({gfm:true,breaks:false});}
+function wiki(s){
+  return String(s).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,id,t)=>{id=id.trim();const n=N[id];
+    return `<a class="nref ${n?'st-'+st(id):'broken'}" data-sid="${esc(id)}" href="#/node/${encodeURIComponent(id)}">${esc(t||(n?n.title:id))}</a>`;});
+}
+function md(s){
+  if(s==null||s==='')return '';s=wiki(s);
+  if(window.marked){try{return marked.parse(s);}catch(e){reportErr('markdown',e);}}
+  return '<p>'+esc(s).replace(/\n\n+/g,'</p><p>').replace(/\n/g,'<br>')+'</p>';
+}
+function mdi(s){
+  if(s==null)return '';s=wiki(String(s));
+  if(window.marked){try{return marked.parseInline(s);}catch(e){reportErr('markdown',e);}}
+  return esc(s);
+}
+
+/* ================= 片段 ================= */
+const diffLabel=d=>{d=Math.max(1,Math.min(3,d||1));return `<span title="难度">${'★'.repeat(d)}${'☆'.repeat(3-d)} ${['入门','进阶','深入'][d-1]}</span>`;};
+const pill=id=>`<span class="pill st-${st(id)}" data-sid="${esc(id)}" data-pill="1"><i class="dot"></i>${ST_LABEL[st(id)]}</span>`;
+const chip=id=>N[id]?`<a class="chip st-${st(id)}" data-sid="${esc(id)}" href="#/node/${encodeURIComponent(id)}"><i class="dot"></i>${esc(N[id].title)}</a>`:'';
+const chips=(title,ids)=>ids&&ids.length?`<div class="chips-h">${esc(title)}</div><div>${ids.map(chip).join('')}</div>`:'';
+const statusSeg=id=>`<div class="seg status" data-seg="${esc(id)}">${['todo','learning','done'].map(v=>`<button data-act="status" data-id="${esc(id)}" data-v="${v}" class="${st(id)===v?'on':''}">${v==='done'?'✓ ':''}${ST_LABEL[v]}</button>`).join('')}</div>`;
+const deeper=id=>N[id]?`<a class="deeper" href="#/node/${encodeURIComponent(id)}"><span>📖 深入学习 <b>${esc(N[id].title)}</b> <span class="muted">— ${esc(N[id].summary||'')}</span></span><span>→</span></a>`:'';
+function ring(done,total,size){
+  size=size||64;const r=size/2-6,c=2*Math.PI*r,p=total?done/total:0;
+  return `<svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${cssVar('--soft')}" stroke-width="8"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${cssVar('--ok')}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/></svg>`;
+}
+
+/* ================= 内容块 ================= */
+const MMD={};
+const CALLOUT={tip:['💡','小技巧'],warn:['⚠️','常见误区'],danger:['🚫','注意'],key:['🔑','核心要点'],analogy:['🎭','打个比方'],info:['ℹ️','说明'],question:['🤔','想一想']};
+function codeLines(code,lang){
+  const lines=String(code==null?'':code).replace(/\n$/,'').split('\n');
+  const can=window.hljs&&lang&&hljs.getLanguage(lang);
+  return lines.map(l=>{if(!can)return esc(l);try{return hljs.highlight(l,{language:lang,ignoreIllegals:true}).value;}catch(e){return esc(l);}});
+}
+function codeHTML(b){
+  const hl=new Set(b.highlight||[]);const notes=b.notes||[];const at={};
+  notes.forEach((n,i)=>{(at[n.line]=at[n.line]||[]).push(i);});
+  const lines=codeLines(b.code,b.lang);
+  return `<div class="code"><div class="code-bar"><span>${esc(b.lang||'')}</span>${b.file?`<span class="code-file">${esc(b.file)}</span>`:''}<button class="copy" data-act="copy">复制</button></div><div class="code-body">${lines.map((l,i)=>`<div class="ln${hl.has(i+1)?' hl':''}" data-l="${i+1}"><span class="no">${i+1}</span><span class="tx">${l||' '}</span>${(at[i+1]||[]).map(k=>`<span class="nmark">${k+1}</span>`).join('')}</div>`).join('')}</div>${notes.length?`<ol class="code-notes">${notes.map(n=>`<li data-l="${n.line}"><b>L${n.line}</b>${mdi(n.text)}</li>`).join('')}</ol>`:''}</div>`;
+}
+function stepsBlock(b,H){
+  const id=uid('st');const steps=b.steps||[];
+  H.push(root=>{
+    const el=root.querySelector('#'+id);if(!el)return;let i=0,timer=null;
+    const panes=$$(':scope>.st-panes>.st-pane',el),dots=$$(':scope>.st-head>.st-dot',el),lns=$$(':scope>.st-code .ln',el);
+    const stop=()=>{if(timer){clearInterval(timer);TIMERS.delete(timer);timer=null;}el.querySelector(':scope>.st-ctrl .st-play').textContent='▶ 自动播放';};
+    const go=k=>{i=Math.max(0,Math.min(steps.length-1,k));
+      panes.forEach((p,j)=>p.classList.toggle('on',j===i));
+      dots.forEach((p,j)=>{p.classList.toggle('on',j===i);p.classList.toggle('past',j<i);});
+      el.querySelector(':scope>.st-ctrl .st-count').textContent=`${i+1} / ${steps.length}`;
+      const sel=new Set(steps[i].lines||[]);lns.forEach(l=>{const on=sel.has(+l.dataset.l);l.classList.toggle('hl',on);l.classList.toggle('dim',sel.size>0&&!on);});
+      el.querySelector(':scope>.st-ctrl .st-prev').disabled=i===0;el.querySelector(':scope>.st-ctrl .st-next').disabled=i===steps.length-1;};
+    el.addEventListener('click',e=>{const t=e.target.closest('[data-sact]');if(!t||t.closest('.steps')!==el)return;const a=t.dataset.sact;
+      if(a==='go'){stop();go(+t.dataset.i);}else if(a==='prev'){stop();go(i-1);}else if(a==='next'){stop();go(i+1);}
+      else if(a==='play'){if(timer){stop();return;}if(i>=steps.length-1)go(0);t.textContent='⏸ 暂停';timer=setInterval(()=>{if(i>=steps.length-1){stop();return;}go(i+1);},b.interval||3500);TIMERS.add(timer);}});
+    go(0);
+  });
+  return `<div class="steps" id="${id}"><div class="st-head">${steps.map((s,j)=>`<button class="st-dot" data-sact="go" data-i="${j}"><span>${j+1}</span><em>${esc(s.title)}</em></button>`).join('')}</div>${b.code?`<div class="st-code">${codeHTML(Object.assign({},b.code,{highlight:[]}))}</div>`:''}<div class="st-panes">${steps.map((s,j)=>`<div class="st-pane"><h4><span class="st-num">${j+1}</span>${esc(s.title)}</h4>${s.md?`<div class="md">${md(s.md)}</div>`:''}${renderBlocks(s.blocks,H)}${s.node?deeper(s.node):''}</div>`).join('')}</div><div class="st-ctrl"><button class="st-prev" data-sact="prev">← 上一步</button><span class="st-count"></span><button class="st-play" data-sact="play">▶ 自动播放</button><button class="st-next" data-sact="next">下一步 →</button></div></div>`;
+}
+const BLOCKS={
+  md:b=>`<div class="md">${md(b.md)}</div>`,
+  section:b=>`<h2 class="sec-title" id="${uid('sec')}">${esc(b.title)}</h2>${b.md?`<div class="md">${md(b.md)}</div>`:''}`,
+  callout:b=>{const k=CALLOUT[b.style]?b.style:'info';const c=CALLOUT[k];return `<div class="callout co-${k}"><div class="co-head">${c[0]} ${esc(b.label||c[1])}</div><div class="md">${md(b.md)}</div></div>`;},
+  mermaid:b=>{const id=uid('mm');MMD[id]=b.code;return `<div class="mmd" data-mmd="${id}" title="点击放大"></div>`;},
+  table:b=>`<div class="tbl-wrap"><table class="tbl"><thead><tr>${(b.headers||[]).map(h=>`<th>${mdi(h)}</th>`).join('')}</tr></thead><tbody>${(b.rows||[]).map(r=>`<tr>${r.map(c=>`<td>${mdi(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+  code:b=>codeHTML(b),
+  steps:stepsBlock,
+  cards:b=>{const it=b.items||[];return `<div class="cards" style="--cols:${b.cols||Math.min(3,it.length||1)}">${it.map(x=>{const inner=`${x.icon?`<div class="card-ic">${esc(x.icon)}</div>`:''}<div class="card-t">${esc(x.title||'')}</div><div class="md">${md(x.md)}</div>`;return x.node?`<a class="card" href="#/node/${encodeURIComponent(x.node)}">${inner}</a>`:`<div class="card">${inner}</div>`;}).join('')}</div>`;},
+  compare:b=>{const it=b.items||[];return `<div class="cmp" style="--cols:${it.length||1}">${it.map(x=>`<div class="cmp-col"><div class="cmp-h">${esc(x.title||'')}${x.tag?`<span class="tag">${esc(x.tag)}</span>`:''}</div>${x.md?`<div class="md">${md(x.md)}</div>`:''}${(x.pros||[]).length?`<ul class="pros">${x.pros.map(p=>`<li>${mdi(p)}</li>`).join('')}</ul>`:''}${(x.cons||[]).length?`<ul class="cons">${x.cons.map(p=>`<li>${mdi(p)}</li>`).join('')}</ul>`:''}${x.verdict?`<div class="verdict">${mdi(x.verdict)}</div>`:''}</div>`).join('')}</div>`;},
+  flip:b=>`<div class="flips">${(b.items||[]).map(x=>`<div class="flip" data-act="flip" tabindex="0"><div class="flip-f"><div class="md">${md(x.front)}</div><small>点击翻面</small></div><div class="flip-b"><div class="md">${md(x.back)}</div></div></div>`).join('')}</div>`,
+  timeline:b=>`<div class="tl">${(b.items||[]).map(x=>`<div class="tl-it"><div class="tl-time">${esc(x.time||'')}</div><div class="tl-body"><div class="tl-t">${esc(x.title||'')}</div>${x.md?`<div class="md">${md(x.md)}</div>`:''}</div></div>`).join('')}</div>`,
+  tabs:(b,H)=>{const id=uid('tb');H.push(root=>{const el=root.querySelector('#'+id);if(!el)return;el.addEventListener('click',e=>{const t=e.target.closest('.tab-btn');if(!t||t.closest('.tabs')!==el)return;const i=+t.dataset.i;Array.from(el.querySelector(':scope>.tab-bar').children).forEach((c,j)=>c.classList.toggle('on',j===i));Array.from(el.querySelector(':scope>.tab-panes').children).forEach((c,j)=>c.classList.toggle('on',j===i));});});
+    return `<div class="tabs" id="${id}"><div class="tab-bar">${(b.tabs||[]).map((t,i)=>`<button class="tab-btn${i?'':' on'}" data-i="${i}">${esc(t.label)}</button>`).join('')}</div><div class="tab-panes">${(b.tabs||[]).map((t,i)=>`<div class="tab-pane${i?'':' on'}">${t.md?`<div class="md">${md(t.md)}</div>`:''}${renderBlocks(t.blocks,H)}</div>`).join('')}</div></div>`;},
+  details:(b,H)=>`<details class="deep"${b.open?' open':''}><summary>🔍 ${esc(b.summary||b.title||'深入一点')}</summary><div class="deep-body">${b.md?`<div class="md">${md(b.md)}</div>`:''}${renderBlocks(b.blocks,H)}</div></details>`,
+  layers:b=>`<div class="layers">${(b.layers||[]).map((L,i)=>`${i?`<div class="ly-arrow">${esc(b.arrow==null?'⇅':b.arrow)}</div>`:''}<div class="ly" style="--c:${L.color||PALETTE[i%PALETTE.length]}"><div class="ly-name">${esc(L.name)}${L.note?`<small>${mdi(L.note)}</small>`:''}</div><div class="ly-items">${(L.items||[]).map(it=>{const o=typeof it==='string'?{label:it}:it;return o.node?`<a class="ly-item st-${st(o.node)}" data-sid="${esc(o.node)}" href="#/node/${encodeURIComponent(o.node)}" title="${esc(o.desc||'')}">${esc(o.label)}${o.desc?`<small>${esc(o.desc)}</small>`:''}</a>`:`<div class="ly-item">${esc(o.label)}${o.desc?`<small>${esc(o.desc)}</small>`:''}</div>`;}).join('')}</div></div>`).join('')}</div>`,
+  chart:(b,H)=>{const id=uid('ch');H.push(root=>{const c=root.querySelector('#'+id);if(!c)return;if(!window.Chart){c.parentNode.innerHTML='<div class="err">Chart.js 未加载</div>';return;}const cfg=JSON.parse(JSON.stringify(b.config||{}));cfg.options=Object.assign({responsive:true,maintainAspectRatio:false},cfg.options||{});Chart.defaults.color=cssVar('--muted');Chart.defaults.borderColor=cssVar('--line');new Chart(c,cfg);});return `<div class="chart-wrap" style="height:${b.height||300}px"><canvas id="${id}"></canvas></div>`;},
+  html:b=>`<div class="raw">${b.html||''}</div>`,
+  image:b=>`<img class="img" src="${esc(b.src)}" alt="${esc(b.alt||'')}" loading="lazy">`,
+};
+const NO_HEAD={section:1,details:1};
+function renderBlocks(blocks,H){return (blocks||[]).map(b=>renderBlock(b,H)).join('');}
+function renderBlock(b,H){
+  if(!b||!b.type)return '';
+  const f=BLOCKS[b.type];let inner;
+  if(!f){reportErr('block','未知 block 类型: '+b.type);inner=`<div class="err">未知 block 类型：${esc(b.type)}</div>`;}
+  else{try{inner=f(b,H);}catch(e){reportErr('block:'+b.type,e);inner=`<div class="err">${esc(b.type)} 渲染失败：${esc(e.message)}</div>`;}}
+  const head=b.title&&!NO_HEAD[b.type]?`<h3 class="blk-title" id="${uid('sec')}">${esc(b.title)}</h3>`:'';
+  return `<div class="blk blk-${b.type}">${head}${inner}${b.caption?`<div class="caption">${mdi(b.caption)}</div>`:''}</div>`;
+}
+
+/* ================= 挂载与后处理 ================= */
+let mermaidReady=false;
+function initMermaid(){
+  if(!window.mermaid)return;
+  const dark=document.documentElement.dataset.theme==='dark';
+  try{mermaid.initialize({startOnLoad:false,theme:dark?'dark':'default',securityLevel:'loose',fontFamily:cssVar('--font'),flowchart:{htmlLabels:true,curve:'basis'},sequence:{mirrorActors:false}});mermaidReady=true;}catch(e){reportErr('mermaid-init',e);}
+}
+async function renderMermaid(el){
+  for(const d of $$('.mmd:not([data-done])',el)){
+    d.dataset.done='1';const code=MMD[d.dataset.mmd]||'';
+    if(!window.mermaid||!mermaidReady){d.innerHTML=`<pre class="mmd-fallback">${esc(code)}</pre>`;continue;}
+    const mid=uid('mmsvg');
+    try{const r=await mermaid.render(mid,code);d.innerHTML=r.svg;if(r.bindFunctions)r.bindFunctions(d);}
+    catch(e){reportErr('mermaid',e);d.innerHTML=`<div class="err">Mermaid 渲染失败：${esc(e.message||e)}<pre>${esc(code)}</pre></div>`;d.style.cursor='default';const junk=document.getElementById('d'+mid);if(junk)junk.remove();}
+  }
+}
+async function mount(el,html,H){
+  el.innerHTML=html;
+  for(const h of H){try{await h(el);}catch(e){reportErr('hook',e);}}
+  $$('pre>code.language-mermaid',el).forEach(c=>{const id=uid('mm');MMD[id]=c.textContent;const d=document.createElement('div');d.className='mmd';d.dataset.mmd=id;c.parentNode.replaceWith(d);});
+  if(window.hljs)$$('pre code:not(.hljs)',el).forEach(c=>{try{hljs.highlightElement(c);}catch(e){}});
+  await renderMermaid(el);
+}
+
+/* ================= 顶栏 ================= */
+function refreshChrome(){
+  const d=doneCount(nodes.map(n=>n.id)),t=nodes.length;
+  $('#prog-fill').style.width=(t?d/t*100:0)+'%';
+  $('#prog-txt').textContent=`已掌握 ${d}/${t}`;
+}
+function updateErrBadge(){const b=$('#err-badge');if(!b)return;b.hidden=!ERR.length;b.textContent=`⚠ ${ERR.length} 个渲染问题`;}
+function updateStatusUI(id){
+  const s=st(id);
+  $$(`[data-sid="${CSS.escape(id)}"]`).forEach(el=>{el.classList.remove('st-todo','st-learning','st-done');el.classList.add('st-'+s);if(el.dataset.pill)el.innerHTML=`<i class="dot"></i>${ST_LABEL[s]}`;});
+  $$(`[data-seg="${CSS.escape(id)}"] button`).forEach(b=>b.classList.toggle('on',b.dataset.v===s));
+  if(cy){const n=cy.getElementById(id);if(n&&n.length){n.removeClass('st-todo st-learning st-done next').addClass('st-'+s);cy.nodes('.next').removeClass('next');const nx=nextNode();if(nx)cy.getElementById(nx).addClass('next');}}
+  if(CUR.v==='map'&&!selected)renderSideHome();
+  $$('[data-gprog]').forEach(el=>{const g=el.dataset.gprog;const ids=groupNodes(g).map(n=>n.id);el.textContent=`${doneCount(ids)}/${ids.length}`;});
+  refreshChrome();
+}
+function setStatus(id,v){if(!N[id])return;S.status[id]=v;save();updateStatusUI(id);}
+
+/* ================= 视图：全景图 ================= */
+let cy=null,selected=null;
+function measure(text){const c=measure.c||(measure.c=document.createElement('canvas').getContext('2d'));c.font='600 13px '+cssVar('--font');return c.measureText(text).width;}
+function viewMap(){
+  selected=null;
+  const mode=S.mapMode||'group';
+  app.innerHTML=`<div class="map-view"><div class="map-main"><div class="map-tools">
+    <div class="seg" id="lay-seg">${[['group','🧩 分组'],['dep','➡️ 依赖'],['cards','🗂 卡片']].map(([k,l])=>`<button data-lay="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div>
+    <button class="btn sm" data-act="fit" ${mode==='cards'?'hidden':''}>适配窗口</button>
+    <div class="legend"><span><i class="dot"></i>未学</span><span><i class="dot st-learning"></i>学习中</span><span><i class="dot st-done"></i>已掌握</span><span><i class="lg-line"></i>前置依赖</span><span><i class="lg-line dash"></i>相关</span><span class="muted">单击预览 · 双击进入</span></div>
+  </div><div id="cy"></div></div><aside class="map-side" id="map-side"></aside></div>`;
+  renderSideHome();
+  $('#lay-seg').addEventListener('click',e=>{const b=e.target.closest('[data-lay]');if(!b)return;S.mapMode=b.dataset.lay;save();route();});
+  if(mode==='cards'||!window.cytoscape){renderCards($('.map-main'));return;}
+  buildCy(mode);
+}
+function renderCards(host){
+  const el=document.createElement('div');el.className='map-cards';
+  el.innerHTML=groupList.map(g=>{const ns=groupNodes(g.id);if(!ns.length)return '';return `<section class="grp-sec"><div class="grp-h"><i style="background:${g.color}"></i><b>${esc(g.name)}</b><span class="muted" data-gprog="${esc(g.id)}">${doneCount(ns.map(n=>n.id))}/${ns.length}</span>${g.desc?`<span class="muted">· ${esc(g.desc)}</span>`:''}</div><div class="ncards">${ns.map(n=>`<a class="ncard st-${st(n.id)}" data-sid="${esc(n.id)}" style="--c:${g.color}" href="#/node/${encodeURIComponent(n.id)}"><div class="ncard-t"><i class="dot"></i>${esc(n.title)}</div><p>${esc(n.summary||'')}</p></a>`).join('')}</div></section>`;}).join('');
+  const c=$('#cy',host);if(c)c.remove();host.appendChild(el);
+}
+function buildCy(mode){
+  try{if(window.cytoscapeFcose)cytoscape.use(cytoscapeFcose);}catch(e){}
+  try{if(window.cytoscapeDagre)cytoscape.use(cytoscapeDagre);}catch(e){}
+  const grouped=mode==='group';const els=[];const nx=nextNode();
+  if(grouped)groupList.forEach(g=>{if(groupNodes(g.id).length)els.push({data:{id:'g:'+g.id,label:g.name,color:g.color},classes:'grp'});});
+  nodes.forEach(n=>{const w=measure(n.title);const lines=Math.ceil(w/130)||1;
+    const data={id:n.id,label:n.title,color:G[n.group].color,w:Math.min(w,130)+28,h:lines*17+20};if(grouped)data.parent='g:'+n.group;
+    els.push({data,classes:'st-'+st(n.id)+(n.id===nx?' next':'')});});
+  nodes.forEach(n=>n.prereq.forEach(p=>{if(N[p])els.push({data:{id:'e:'+p+'>'+n.id,source:p,target:n.id},classes:'prereq'});}));
+  const seen=new Set();nodes.forEach(n=>n.related.forEach(r=>{if(!N[r]||r===n.id)return;const k=[n.id,r].sort().join('~');if(seen.has(k))return;seen.add(k);els.push({data:{id:'r:'+k,source:n.id,target:r},classes:'related'});}));
+  (D.links||[]).forEach((l,i)=>{if(N[l.from]&&N[l.to])els.push({data:{id:'l'+i,source:l.from,target:l.to,label:l.label||''},classes:'link'});});
+  const fg=cssVar('--fg'),edge=cssVar('--edge'),edge2=cssVar('--edge2'),bg=cssVar('--panel'),font=cssVar('--font');
+  const hasF=!!window.cytoscapeFcose,hasD=!!(window.cytoscapeDagre&&window.dagre);
+  const layout=grouped?(hasF?{name:'fcose',quality:'proof',animate:false,randomize:true,nodeSeparation:90,idealEdgeLength:100,nodeRepulsion:9000,packComponents:true,tile:true}:{name:'cose',animate:false,padding:30})
+    :(hasD?{name:'dagre',rankDir:'LR',nodeSep:22,rankSep:90,edgeSep:10,animate:false,padding:30}:{name:'breadthfirst',directed:true,padding:30});
+  cy=cytoscape({container:$('#cy'),elements:els,wheelSensitivity:0.25,minZoom:0.2,maxZoom:2.5,
+    style:[
+      {selector:'node',style:{label:'data(label)','font-family':font,'font-size':13,'font-weight':600,color:fg,'text-valign':'center','text-halign':'center','text-wrap':'wrap','text-max-width':130,shape:'round-rectangle',width:'data(w)',height:'data(h)','background-color':'data(color)','background-opacity':0.13,'border-width':2,'border-color':'data(color)'}},
+      {selector:'node.st-learning',style:{'border-color':'#f59e0b','border-width':3,'border-style':'dashed','background-color':'#f59e0b','background-opacity':0.15}},
+      {selector:'node.st-done',style:{'background-color':'#10b981','background-opacity':0.9,'border-color':'#059669',color:'#ffffff'}},
+      {selector:'node.next',style:{'border-color':'#6366f1','border-width':4,'border-style':'double'}},
+      {selector:'node.sel',style:{'border-color':'#6366f1','border-width':4,'border-style':'solid'}},
+      {selector:'.grp',style:{label:'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-6,'font-size':15,'font-weight':800,color:'data(color)','background-color':'data(color)','background-opacity':0.05,'border-color':'data(color)','border-width':1.5,'border-style':'dashed','border-opacity':0.6,shape:'round-rectangle',padding:'22px'}},
+      {selector:'edge',style:{width:1.6,'curve-style':'bezier','line-color':edge,'target-arrow-color':edge,'target-arrow-shape':'triangle','arrow-scale':0.9,opacity:0.85}},
+      {selector:'edge.related',style:{'line-style':'dashed','target-arrow-shape':'none','line-color':edge2,width:1.3}},
+      {selector:'edge.link',style:{label:'data(label)','font-size':10,color:fg,'text-background-color':bg,'text-background-opacity':1,'text-background-padding':2,'line-color':'#a78bfa','target-arrow-color':'#a78bfa'}},
+      {selector:'.faded',style:{opacity:0.12}},
+    ],layout});
+  cy.on('tap','node',e=>{const n=e.target;if(n.hasClass('grp'))return;selectNode(n.id());});
+  cy.on('dbltap','node',e=>{if(!e.target.hasClass('grp'))location.hash='#/node/'+encodeURIComponent(e.target.id());});
+  cy.on('tap',e=>{if(e.target===cy){selected=null;cy.nodes().removeClass('sel');renderSideHome();}});
+  cy.on('mouseover','node',e=>{const n=e.target;if(n.hasClass('grp'))return;$('#cy').style.cursor='pointer';const nb=n.closedNeighborhood();cy.elements().not(nb).not(nb.parents()).addClass('faded');});
+  cy.on('mouseout','node',()=>{$('#cy').style.cursor='';cy.elements().removeClass('faded');});
+  cy.ready(()=>cy.fit(undefined,40));
+}
+function selectNode(id){
+  selected=id;if(cy){cy.nodes().removeClass('sel');cy.getElementById(id).addClass('sel');}
+  const n=N[id],g=G[n.group];
+  $('#map-side').innerHTML=`<div class="pv"><button class="pv-back" data-act="side-home">← 返回总览</button>
+    <div class="pv-g" style="color:${g.color}">● ${esc(g.name)}</div><h2>${esc(n.title)}</h2>
+    <div class="meta-row">${diffLabel(n.difficulty)}${n.minutes?`<span>⏱ ${n.minutes} 分钟</span>`:''}${pill(id)}</div>
+    ${n.hook?`<div class="hook sm"><div class="hook-l">🤔 先想一想</div><div class="md">${md(n.hook)}</div></div>`:''}
+    <div class="md">${md(n.summary)}</div>
+    ${chips('前置知识',n.prereq)}${chips('学完可解锁',DEP[id])}${chips('相关知识',n.related)}
+    <a class="btn primary block" href="#/node/${encodeURIComponent(id)}">开始学习 →</a>${statusSeg(id)}</div>`;
+}
+function renderSideHome(){
+  const side=$('#map-side');if(!side)return;
+  const all=nodes.map(n=>n.id),d=doneCount(all),l=all.filter(id=>st(id)==='learning').length,nx=nextNode();
+  side.innerHTML=`<div class="muted" style="font-size:13px;font-weight:700">知识全景</div><h2>${esc(meta.title||'')}</h2>${meta.subtitle?`<div class="muted">${esc(meta.subtitle)}</div>`:''}
+    <div class="ring">${ring(d,all.length,72)}<div><b>${all.length?Math.round(d/all.length*100):0}%</b><div class="muted" style="font-size:13px">已掌握 ${d} · 学习中 ${l} · 共 ${all.length}</div></div></div>
+    ${nx?`<a class="next-card" href="#/node/${encodeURIComponent(nx)}"><small>👉 推荐下一步</small><b>${esc(N[nx].title)}</b><p>${esc(N[nx].summary||'')}</p></a>`:`<div class="next-card"><b>🎉 全部掌握！</b><p>去自测页巩固一下吧</p></div>`}
+    ${storylines.length?`<div class="side-sec"><h4>🚀 主线导览</h4>${storylines.map((s,i)=>`<a class="chip" href="#/tour/${i}/0">${esc(s.title)}</a>`).join('')}</div>`:''}
+    <div class="side-sec"><h4>📚 模块进度（点击高亮）</h4>${groupList.map(g=>{const ids=groupNodes(g.id).map(n=>n.id);if(!ids.length)return '';const dd=doneCount(ids);return `<div class="gbar" data-act="hl-group" data-g="${esc(g.id)}"><div class="gbar-h"><span style="color:${g.color}">● ${esc(g.name)}</span><span class="muted">${dd}/${ids.length}</span></div><div class="gbar-t"><i style="width:${dd/ids.length*100}%;background:${g.color}"></i></div></div>`;}).join('')}</div>`;
+}
+
+/* ================= 视图：知识点 ================= */
+function viewNode(id){
+  const n=N[id];if(!n){app.innerHTML=`<div class="empty">找不到知识点「${esc(id)}」。<a href="#/map">返回全景图</a></div>`;return;}
+  if(st(id)==='todo'){S.status[id]='learning';}
+  S.last=id;save();refreshChrome();
+  const g=G[n.group];const H=[];
+  const oi=ORDER.indexOf(id),prev=ORDER[oi-1],next=ORDER[oi+1];
+  const inTour=[];storylines.forEach((s,i)=>(s.steps||[]).forEach((x,j)=>{if(x.node===id)inTour.push(`<a href="#/tour/${i}/${j}">「${esc(s.title)}」第 ${j+1} 站</a>`);}));
+  const tree=groupList.map(gg=>{const ns=groupNodes(gg.id);if(!ns.length)return '';return `<div class="nt-g"><div class="nt-gh" style="--c:${gg.color}"><span>${esc(gg.name)}</span><small data-gprog="${esc(gg.id)}">${doneCount(ns.map(x=>x.id))}/${ns.length}</small></div>${ns.map(x=>`<a class="nt-it st-${st(x.id)}${x.id===id?' cur':''}" data-sid="${esc(x.id)}" href="#/node/${encodeURIComponent(x.id)}"><i class="dot"></i>${esc(x.title)}</a>`).join('')}</div>`;}).join('');
+  const html=`<div class="node-view"><aside class="nav-tree">${tree}</aside><article class="node-main" id="node-main">
+    <div class="crumb"><a href="#/map">全景图</a> / <span style="color:${g.color};font-weight:700">${esc(g.name)}</span></div>
+    <h1>${esc(n.title)}</h1>
+    <div class="meta-row">${diffLabel(n.difficulty)}${n.minutes?`<span>⏱ 约 ${n.minutes} 分钟</span>`:''}${n.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${pill(id)}</div>
+    ${n.hook?`<div class="hook"><div class="hook-l">🤔 先想一想</div><div class="md">${md(n.hook)}</div></div>`:''}
+    ${n.summary?`<div class="summary"><b>一句话：</b>${mdi(n.summary)}</div>`:''}
+    ${inTour.length?`<div class="where">📍 出现在主线：${inTour.join('、')}</div>`:''}
+    ${n.prereq.length?chips('前置知识',n.prereq):''}
+    <div class="blocks">${renderBlocks(n.blocks,H)}</div>
+    ${(n.takeaways||[]).length?`<h2 class="sec-title" id="sec-take">📌 要点回顾</h2><ul class="take">${n.takeaways.map(t=>`<li>${mdi(t)}</li>`).join('')}</ul>`:''}
+    ${n.quiz.length?`<h2 class="sec-title" id="sec-quiz">✍️ 自测一下</h2>${n.quiz.map((q,i)=>quizItem(id,q,i)).join('')}`:''}
+    <h2 class="sec-title" id="sec-note">📝 我的笔记</h2><textarea class="note" data-note="${esc(id)}" placeholder="记录你的理解、疑问或联想……（自动保存在本地）">${esc(S.notes[id]||'')}</textarea><div class="note-st"></div>
+    <div class="node-foot"><div><b>学习状态</b> <span class="muted" style="font-size:13px">（按 D 快速切换已掌握）</span></div>${statusSeg(id)}</div>
+    ${chips('学完可解锁',DEP[id])}${chips('相关知识',n.related)}
+    <div class="pn">${prev?`<a href="#/node/${encodeURIComponent(prev)}"><small>← 上一个</small><b>${esc(N[prev].title)}</b></a>`:'<span></span>'}${next?`<a class="nx" href="#/node/${encodeURIComponent(next)}"><small>下一个 →</small><b>${esc(N[next].title)}</b></a>`:'<span></span>'}</div>
+  </article><aside class="toc" id="toc"></aside></div>`;
+  H.push(root=>applyQuizState(root));
+  mount(app,html,H).then(()=>buildToc());
+  window.scrollTo(0,0);
+}
+let tocObs=null;
+function buildToc(){
+  const toc=$('#toc'),main=$('#node-main');if(!toc||!main)return;
+  const hs=$$('.sec-title,.blk-title',main);
+  toc.innerHTML=`<h4>本页目录</h4>${hs.map(h=>`<a href="javascript:void 0" data-act="toc" data-t="${h.id}" class="${h.classList.contains('blk-title')?'l3':''}">${esc(h.textContent)}</a>`).join('')}`;
+  if(tocObs)tocObs.disconnect();
+  tocObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){$$('#toc a').forEach(a=>a.classList.toggle('on',a.dataset.t===e.target.id));}});},{rootMargin:'-60px 0px -70% 0px'});
+  hs.forEach(h=>tocObs.observe(h));
+}
+
+/* ================= 自测 ================= */
+const QZ={};
+const qType=q=>q.type||(Array.isArray(q.answer)?'multi':typeof q.answer==='boolean'?'judge':'single');
+const qOpts=q=>qType(q)==='judge'?['正确','错误']:(q.options||[]);
+const qCorrect=q=>{const t=qType(q);return t==='judge'?[q.answer?0:1]:t==='multi'?q.answer.slice():[q.answer];};
+function quizItem(nid,q,i,showNode){
+  const qid=nid+'#'+i;QZ[qid]={q,nid};const t=qType(q);
+  return `<div class="qz" data-qid="${esc(qid)}">${showNode?`<div class="muted" style="font-size:12px;margin-bottom:4px">来自 <a href="#/node/${encodeURIComponent(nid)}">${esc(N[nid].title)}</a></div>`:''}<div class="qz-q"><span class="qz-n">${i+1}</span><span class="qz-t">${t==='multi'?'[多选]':t==='judge'?'[判断]':'[单选]'}</span>${mdi(q.q)}</div><div class="qz-opts">${qOpts(q).map((o,j)=>`<button class="qz-o" data-j="${j}"><b>${String.fromCharCode(65+j)}</b><span>${mdi(o)}</span></button>`).join('')}</div>${t==='multi'?'<button class="qz-submit">提交答案</button>':''}<div class="qz-exp"></div></div>`;
+}
+function showResult(el,q,chosen){
+  const cor=qCorrect(q);const ok=cor.length===chosen.length&&cor.every(c=>chosen.includes(c));
+  el.classList.add('answered',ok?'ok':'bad');el.classList.remove(ok?'bad':'ok');
+  $$('.qz-o',el).forEach(b=>{const j=+b.dataset.j;b.classList.remove('picked');if(cor.includes(j))b.classList.add('right');else if(chosen.includes(j))b.classList.add('wrong');});
+  const sb=$('.qz-submit',el);if(sb)sb.hidden=true;
+  $('.qz-exp',el).innerHTML=`<div class="qz-verdict">${ok?'✅ 回答正确':'❌ 再想想，正确答案：'+cor.map(c=>String.fromCharCode(65+c)).join('、')}</div>${q.explain?`<div class="md">${md(q.explain)}</div>`:''}<button class="qz-retry">重做</button>`;
+  return ok;
+}
+function applyQuizState(root){$$('.qz',root).forEach(el=>{const r=S.quiz[el.dataset.qid];const z=QZ[el.dataset.qid];if(r&&z&&r.chosen)showResult(el,z.q,r.chosen);});}
+function grade(el,chosen){
+  const qid=el.dataset.qid,z=QZ[qid];if(!z)return;
+  const ok=showResult(el,z.q,chosen);S.quiz[qid]={ok,chosen,at:Date.now()};save();
+  const n=N[z.nid];
+  if(ok&&st(n.id)!=='done'&&n.quiz.every((q,i)=>(S.quiz[n.id+'#'+i]||{}).ok)){
+    toast(`🎯「${esc(n.title)}」的题全部答对！`,[{label:'标记为已掌握',fn:()=>setStatus(n.id,'done')}],6000);
+  }
+}
+
+/* ================= 视图：架构总览 ================= */
+function viewOverview(){
+  const H=[];const ov=Array.isArray(D.overview)?D.overview:((D.overview&&D.overview.blocks)||[]);
+  mount(app,`<div class="page"><h1>🏛 ${esc(meta.title||'')} · 架构总览</h1>${meta.intro?`<div class="md">${md(meta.intro)}</div>`:''}${ov.length?renderBlocks(ov,H):'<div class="empty">暂无架构总览内容</div>'}</div>`,H);
+  window.scrollTo(0,0);
+}
+
+/* ================= 视图：主线导览 ================= */
+function viewTour(i,k){
+  if(!storylines.length){app.innerHTML='<div class="empty">暂无主线导览</div>';return;}
+  i=Math.max(0,Math.min(storylines.length-1,i|0));const sl=storylines[i];const steps=sl.steps||[];
+  k=Math.max(0,Math.min(steps.length-1,k|0));const s=steps[k]||{};
+  S.tour[i]=Math.max(S.tour[i]||0,k+1);save();
+  const H=[];
+  const ex=sl.example?Object.assign({},sl.example,{highlight:s.lines||[]}):null;
+  const html=`<div class="tour-grid"><aside class="tour-left">
+      ${storylines.length>1?`<div class="tour-tabs">${storylines.map((x,j)=>`<a class="chip${j===i?' st-done':''}" href="#/tour/${j}/0">${esc(x.title)}</a>`).join('')}</div>`:''}
+      <div class="tour-kicker">🚀 主线导览</div><h1>${esc(sl.title)}</h1>${sl.intro?`<div class="md">${md(sl.intro)}</div>`:''}
+      ${ex?`<div style="margin-top:12px">${codeHTML(ex)}</div>`:''}
+      ${sl.overview?`<details class="deep" style="margin-top:12px"><summary>🗺 全流程一览</summary><div class="deep-body">${BLOCKS.mermaid({code:sl.overview})}</div></details>`:''}
+      <div class="tour-prog"><i style="width:${(k+1)/steps.length*100}%"></i></div>
+      <ol class="tour-steps">${steps.map((x,j)=>`<li class="${j===k?'on':''} ${j<(S.tour[i]||0)?'seen':''}"><a href="#/tour/${i}/${j}"><span>${j+1}</span>${esc(x.title)}</a></li>`).join('')}</ol>
+    </aside>
+    <section class="tour-stage"><div class="tour-kicker">第 ${k+1} / ${steps.length} 站${s.node&&N[s.node]?` · ${esc(G[N[s.node].group].name)}`:''}</div>
+      <h2>${esc(s.title||'')}</h2>${s.md?`<div class="md">${md(s.md)}</div>`:''}${renderBlocks(s.blocks,H)}${s.node?deeper(s.node):''}
+      <div class="tour-nav">${k>0?`<a class="btn" href="#/tour/${i}/${k-1}">← 上一站</a>`:'<span></span>'}${k<steps.length-1?`<a class="btn primary" href="#/tour/${i}/${k+1}">下一站 →</a>`:`<a class="btn primary" href="#/map">🎉 完成导览，去全景图</a>`}</div>
+    </section></div>`;
+  mount(app,html,H);window.scrollTo(0,0);
+}
+
+/* ================= 视图：学习路径 ================= */
+function viewPath(){
+  const nx=nextNode();
+  app.innerHTML=`<div class="page"><h1>🧗 学习路径</h1><p class="muted">${Array.isArray(D.path)&&D.path.length?'作者推荐的学习顺序':'根据前置依赖自动排出的顺序：同一阶段内可以任意顺序学习'}。</p>
+    ${nx?`<a class="next-card" href="#/node/${encodeURIComponent(nx)}"><small>👉 推荐下一步</small><b>${esc(N[nx].title)}</b><p>${esc(N[nx].summary||'')}</p></a>`:''}
+    ${STAGES.map((s,i)=>`<section class="stage"><div class="stage-h"><span class="stage-n">${i+1}</span><b>${esc(s.title)}</b><span class="muted" style="font-size:13px">${esc(s.desc)}</span><span class="stage-p">${doneCount(s.nodes)}/${s.nodes.length}</span></div>
+      <div class="ncards">${s.nodes.map(id=>{const n=N[id],g=G[n.group];return `<a class="ncard st-${st(id)}" data-sid="${esc(id)}" style="--c:${g.color}" href="#/node/${encodeURIComponent(id)}"><div class="ncard-t"><i class="dot"></i>${esc(n.title)}</div><p>${esc(n.summary||'')}</p></a>`;}).join('')}</div></section>`).join('')}</div>`;
+  window.scrollTo(0,0);
+}
+
+/* ================= 视图：自测总览 ================= */
+function viewQuiz(filter){
+  filter=filter||'all';const all=[];nodes.forEach(n=>n.quiz.forEach((q,i)=>all.push({n,q,i,qid:n.id+'#'+i})));
+  const done=all.filter(x=>S.quiz[x.qid]),right=done.filter(x=>S.quiz[x.qid].ok);
+  const list=all.filter(x=>filter==='all'||(filter==='wrong'&&S.quiz[x.qid]&&!S.quiz[x.qid].ok)||(filter==='todo'&&!S.quiz[x.qid]));
+  const H=[root=>applyQuizState(root)];
+  mount(app,`<div class="page" style="max-width:860px"><h1>✍️ 自测</h1>
+    <div class="quiz-bar"><div class="stat"><b>${all.length}</b>题目总数</div><div class="stat"><b>${done.length}</b>已作答</div><div class="stat"><b>${done.length?Math.round(right.length/done.length*100):0}%</b>正确率</div><div class="stat"><b>${done.length-right.length}</b>错题</div>
+    <div class="seg" style="margin-left:auto">${[['all','全部'],['todo','未做'],['wrong','错题本']].map(([k,l])=>`<button data-act="qfilter" data-f="${k}" class="${filter===k?'on':''}">${l}</button>`).join('')}</div></div>
+    ${list.length?list.map(x=>quizItem(x.n.id,x.q,x.i,true)).join(''):'<div class="empty">这里空空如也 👏</div>'}</div>`,H);
+}
+
+/* ================= 视图：笔记 ================= */
+function viewNotes(){
+  const ids=nodes.map(n=>n.id).filter(id=>(S.notes[id]||'').trim());
+  app.innerHTML=`<div class="page" style="max-width:860px"><h1>📝 我的笔记</h1><p><button class="btn sm" data-m="notes-md">导出为 Markdown</button></p>
+    ${ids.length?ids.map(id=>`<div class="note-card"><a href="#/node/${encodeURIComponent(id)}"><b>${esc(N[id].title)}</b></a> <span class="muted" style="font-size:12px">${esc(G[N[id].group].name)}</span><pre>${esc(S.notes[id])}</pre></div>`).join(''):'<div class="empty">还没有笔记。在任意知识点页面底部即可记录。</div>'}</div>`;
+}
+
+/* ================= 弹窗 / 提示 ================= */
+function openModal(html,wide){$('#modal-body').innerHTML=html;$('#modal-box').classList.toggle('wide',!!wide);$('#modal').hidden=false;}
+function closeModal(){$('#modal').hidden=true;$('#modal-body').innerHTML='';}
+let toastT=null;
+function toast(html,actions,ms){
+  const t=$('#toast');t.innerHTML=`<span>${html}</span>`;(actions||[]).forEach(a=>{const b=document.createElement('button');b.textContent=a.label;b.onclick=()=>{a.fn();t.classList.remove('on');};t.appendChild(b);});
+  t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms||2200);
+}
+function showWelcome(){
+  const qn=nodes.reduce((a,n)=>a+n.quiz.length,0);
+  openModal(`<div class="welcome"><div class="tour-kicker">👋 欢迎</div><h1>${esc(meta.title||'')}</h1>${meta.subtitle?`<div class="muted">${esc(meta.subtitle)}</div>`:''}
+    <div class="stats"><div class="stat"><b>${nodes.length}</b>知识点</div><div class="stat"><b>${groups.length}</b>模块</div><div class="stat"><b>${storylines.length}</b>主线导览</div><div class="stat"><b>${qn}</b>自测题</div></div>
+    ${meta.intro?`<div class="md">${md(meta.intro)}</div>`:''}
+    <div class="md muted" style="font-size:14px"><p>建议的学习方式：先走一遍<b>主线导览</b>建立整体印象 → 在<b>全景图</b>里按推荐顺序逐个深入 → 每学完一个点做<b>自测</b>并标记掌握。进度自动保存在浏览器本地。</p></div>
+    <div class="acts">${storylines.length?`<a class="btn primary" href="#/tour/0/0" data-act="close-modal">🚀 从主线导览开始</a>`:''}<a class="btn" href="#/map" data-act="close-modal">🧭 浏览全景图</a></div></div>`);
+  S.welcomed=true;save();
+}
+function showHelp(){
+  openModal(`<h2 style="margin-top:0">⌨️ 快捷键</h2><table class="tbl"><tbody>
+  <tr><td><span class="kbd">/</span></td><td>搜索知识点</td></tr><tr><td><span class="kbd">←</span> <span class="kbd">→</span></td><td>知识点页：上一个 / 下一个；导览页：上一站 / 下一站</td></tr>
+  <tr><td><span class="kbd">D</span></td><td>知识点页：切换「已掌握」</td></tr><tr><td><span class="kbd">M</span></td><td>回到全景图</td></tr><tr><td><span class="kbd">T</span></td><td>主线导览</td></tr><tr><td><span class="kbd">Esc</span></td><td>关闭弹窗 / 搜索</td></tr></tbody></table>`);
+}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+function notesMarkdown(){return `# ${meta.title||''} · 学习笔记\n\n`+nodes.filter(n=>(S.notes[n.id]||'').trim()).map(n=>`## ${n.title}\n\n> ${G[n.group].name} · ${ST_LABEL[st(n.id)]}\n\n${S.notes[n.id]}\n`).join('\n');}
+
+/* ================= 主题 ================= */
+function applyTheme(){
+  const t=S.theme||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  document.documentElement.dataset.theme=t;initMermaid();
+}
+
+/* ================= 搜索 ================= */
+const IDX=nodes.map(n=>({n,head:(n.title+' '+n.id+' '+n.tags.join(' ')).toLowerCase(),sum:(n.summary||'').toLowerCase(),body:JSON.stringify(n.blocks).toLowerCase()}));
+let qAct=0,qRes=[];
+function doSearch(){
+  const v=$('#q').value.trim().toLowerCase(),box=$('#q-res');
+  if(!v){box.classList.remove('on');qRes=[];return;}
+  qRes=IDX.map(x=>({n:x.n,s:x.head.includes(v)?3:x.sum.includes(v)?2:x.body.includes(v)?1:0})).filter(r=>r.s).sort((a,b)=>b.s-a.s).slice(0,12).map(r=>r.n);
+  qAct=0;
+  box.innerHTML=qRes.length?qRes.map((n,i)=>`<a class="q-it${i===0?' act':''}" href="#/node/${encodeURIComponent(n.id)}"><b><span style="color:${G[n.group].color}">●</span> ${esc(n.title)}</b><small>${esc(G[n.group].name)} · ${esc(n.summary||'')}</small></a>`).join(''):'<div class="q-it"><small>没有找到相关知识点</small></div>';
+  box.classList.add('on');
+}
+function hideSearch(){$('#q-res').classList.remove('on');}
+
+/* ================= 路由 ================= */
+const CUR={v:'map',a:null,b:null};
+function route(){
+  TIMERS.forEach(t=>clearInterval(t));TIMERS.clear();
+  if(cy){try{cy.destroy();}catch(e){}cy=null;}
+  if(tocObs){tocObs.disconnect();tocObs=null;}
+  for(const k in MMD)delete MMD[k];for(const k in QZ)delete QZ[k];
+  hideSearch();
+  const parts=location.hash.replace(/^#\/?/,'').split('/').map(x=>{try{return decodeURIComponent(x);}catch(e){return x;}});
+  const v=parts[0]||'map';CUR.v=v;CUR.a=parts[1];CUR.b=parts[2];
+  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='node'&&a.dataset.v==='map')));
+  try{
+    if(v==='node')viewNode(parts[1]);
+    else if(v==='overview')viewOverview();
+    else if(v==='tour')viewTour(+parts[1]||0,+parts[2]||0);
+    else if(v==='path')viewPath();
+    else if(v==='quiz')viewQuiz(parts[1]);
+    else if(v==='notes')viewNotes();
+    else{CUR.v='map';viewMap();}
+  }catch(e){reportErr('view:'+v,e);app.innerHTML=`<div class="empty err">页面渲染出错：${esc(e.message)}</div>`;}
+}
+
+/* ================= 全局事件 ================= */
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const act=t.closest('[data-act]');
+  if(act){const a=act.dataset.act;
+    if(a==='status'){setStatus(act.dataset.id,act.dataset.v);return;}
+    if(a==='close-modal'){closeModal();return;}
+    if(a==='side-home'){selected=null;if(cy)cy.nodes().removeClass('sel');renderSideHome();return;}
+    if(a==='fit'){if(cy)cy.animate({fit:{padding:40}},{duration:300});return;}
+    if(a==='hl-group'){if(!cy)return;const g=act.dataset.g;const ns=cy.nodes().filter(n=>!n.hasClass('grp')&&N[n.id()]&&N[n.id()].group===g);cy.elements().addClass('faded');ns.removeClass('faded');ns.parents().removeClass('faded');ns.edgesWith(ns).removeClass('faded');cy.animate({fit:{eles:ns,padding:80}},{duration:350});setTimeout(()=>cy&&cy.elements().removeClass('faded'),2500);return;}
+    if(a==='flip'){act.classList.toggle('on');return;}
+    if(a==='copy'){const c=act.closest('.code');const txt=$$('.tx',c).map(x=>x.textContent).join('\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('已复制'),()=>toast('复制失败，请手动选择'));return;}
+    if(a==='toc'){const h=document.getElementById(act.dataset.t);if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    if(a==='qfilter'){location.hash='#/quiz/'+act.dataset.f;return;}
+  }
+  const mmd=t.closest('.mmd');
+  if(mmd&&!mmd.closest('.modal')&&mmd.querySelector('svg')&&!t.closest('a')){openModal(`<div class="mmd">${mmd.innerHTML}</div>`,true);return;}
+  const qo=t.closest('.qz-o');
+  if(qo){const el=qo.closest('.qz');if(el.classList.contains('answered'))return;const z=QZ[el.dataset.qid];if(!z)return;
+    if(qType(z.q)==='multi'){qo.classList.toggle('picked');}else grade(el,[+qo.dataset.j]);return;}
+  if(t.closest('.qz-submit')){const el=t.closest('.qz');const ch=$$('.qz-o.picked',el).map(b=>+b.dataset.j);if(!ch.length){toast('请至少选择一个选项');return;}grade(el,ch);return;}
+  if(t.closest('.qz-retry')){const el=t.closest('.qz');delete S.quiz[el.dataset.qid];save();el.classList.remove('answered','ok','bad');$$('.qz-o',el).forEach(b=>b.classList.remove('right','wrong','picked'));$('.qz-exp',el).innerHTML='';const sb=$('.qz-submit',el);if(sb)sb.hidden=false;return;}
+  const m=t.closest('[data-m]');
+  if(m){$('#menu-pop').classList.remove('on');const k=m.dataset.m;
+    if(k==='export')download(`${meta.id||'knowledge'}-progress.json`,JSON.stringify({kmId:meta.id,exportedAt:new Date().toISOString(),state:S},null,2),'application/json');
+    else if(k==='import')$('#file-in').click();
+    else if(k==='notes-md')download(`${meta.id||'knowledge'}-notes.md`,notesMarkdown(),'text/markdown');
+    else if(k==='reset'){if(confirm('确定清空本主题的全部学习进度、笔记和答题记录吗？')){localStorage.removeItem(KEY);loadS();S.welcomed=true;save();refreshChrome();route();toast('已重置');}}
+    else if(k==='help')showHelp();
+    else if(k==='welcome')showWelcome();
+    return;}
+  if(t.closest('#btn-menu')){$('#menu-pop').classList.toggle('on');return;}
+  if(!t.closest('.menu'))$('#menu-pop').classList.remove('on');
+  if(!t.closest('.search'))hideSearch();
+  if(t.id==='modal')closeModal();
+});
+document.addEventListener('mouseover',e=>{const li=e.target.closest('.code-notes li');if(!li)return;const c=li.closest('.code');$$('.ln',c).forEach(l=>l.classList.toggle('hl',l.dataset.l===li.dataset.l));});
+let noteT=null;
+document.addEventListener('input',e=>{
+  const ta=e.target.closest('[data-note]');if(!ta)return;S.notes[ta.dataset.note]=ta.value;
+  const stEl=ta.nextElementSibling;if(stEl)stEl.textContent='输入中…';
+  clearTimeout(noteT);noteT=setTimeout(()=>{save();if(stEl)stEl.textContent='✓ 已保存 '+new Date().toLocaleTimeString();},500);
+});
+$('#q').addEventListener('input',doSearch);
+$('#q').addEventListener('focus',doSearch);
+$('#q').addEventListener('keydown',e=>{
+  const items=$$('#q-res .q-it[href]');
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;qAct=(qAct+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((x,i)=>x.classList.toggle('act',i===qAct));}
+  else if(e.key==='Enter'){if(items[qAct]){location.hash=items[qAct].getAttribute('href');$('#q').value='';$('#q').blur();hideSearch();}}
+  else if(e.key==='Escape'){$('#q').blur();hideSearch();}
+});
+$('#q-res').addEventListener('click',()=>{$('#q').value='';hideSearch();});
+$('#btn-theme').addEventListener('click',()=>{const cur=document.documentElement.dataset.theme;S.theme=cur==='dark'?'light':'dark';save();applyTheme();route();});
+$('#err-badge').addEventListener('click',()=>openModal(`<h2 style="margin-top:0">渲染问题</h2>${ERR.map(x=>`<div class="err" style="margin:8px 0"><b>${esc(x.where)}</b>：${esc(x.msg)}</div>`).join('')}`));
+$('#file-in').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const o=JSON.parse(r.result);const s=o.state||o;if(o.kmId&&meta.id&&o.kmId!==meta.id&&!confirm('该进度文件来自其他主题（'+o.kmId+'），仍要导入吗？'))return;S=Object.assign({status:{},notes:{},quiz:{},tour:{}},s);save();refreshChrome();route();toast('✓ 已导入学习进度');}catch(err){toast('导入失败：文件格式不正确');}};
+  r.readAsText(f);e.target.value='';
+});
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase();const typing=tag==='input'||tag==='textarea'||e.target.isContentEditable;
+  if(e.key==='Escape'){closeModal();hideSearch();$('#menu-pop').classList.remove('on');}
+  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='/'){e.preventDefault();$('#q').focus();return;}
+  const k=e.key.toLowerCase();
+  if(k==='m'){location.hash='#/map';return;}
+  if(k==='t'&&storylines.length){location.hash='#/tour/0/0';return;}
+  if(k==='d'&&CUR.v==='node'&&N[CUR.a]){setStatus(CUR.a,st(CUR.a)==='done'?'learning':'done');toast(st(CUR.a)==='done'?'✓ 已标记为掌握':'已改为学习中');return;}
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    const d=e.key==='ArrowRight'?1:-1;
+    if(CUR.v==='node'){const i=ORDER.indexOf(CUR.a)+d;if(ORDER[i])location.hash='#/node/'+encodeURIComponent(ORDER[i]);}
+    else if(CUR.v==='tour'){const i=+CUR.a||0,j=(+CUR.b||0)+d;const n=(storylines[i]&&storylines[i].steps||[]).length;if(j>=0&&j<n)location.hash=`#/tour/${i}/${j}`;}
+  }
+});
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme){applyTheme();route();}});
+
+/* ================= 启动 ================= */
+document.title=meta.title?meta.title+' · 知识图谱':'知识图谱';
+$('#t-title').textContent=meta.title||'知识图谱';
+if(!(Array.isArray(D.overview)?D.overview.length:(D.overview&&(D.overview.blocks||[]).length)))$('#nav a[data-v=overview]').remove();
+if(!storylines.length)$('#nav a[data-v=tour]').remove();
+if(!nodes.some(n=>n.quiz.length))$('#nav a[data-v=quiz]').remove();
+const missing=[['marked','Markdown'],['hljs','代码高亮'],['mermaid','Mermaid 图'],['cytoscape','知识图谱']].filter(([g])=>!window[g]).map(([,l])=>l);
+if(missing.length)reportErr('cdn','以下外部库未能加载（可能离线）：'+missing.join('、')+'，已降级显示');
+applyTheme();refreshChrome();updateErrBadge();
+window.addEventListener('hashchange',route);
+route();
+if(!S.welcomed)showWelcome();
+})();
+</script>
+</body>
+</html>
